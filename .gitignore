@@ -18,6 +18,10 @@ data/
 *.sqlite3
 *.zip
 
+# Local AI agent skills (keep private/local)
+.agents/
+.claude/
+
 # Local pytest raw reports (keep only sanitized summary reports if desired)
 reports/pytest_raw.html
 .env

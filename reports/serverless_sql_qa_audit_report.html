@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Serverless SQL &amp; Unstructured Data QA Audit Report</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+      --accent: #38bdf8; --green: #22c55e; --amber: #f59e0b; --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-right: 8px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 20px 0; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .chart-box { height: 320px; width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .ok { color: var(--green); font-weight: 600; }
+    .warn { color: var(--amber); font-weight: 600; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 0.82rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Serverless SQL &amp; Unstructured Data QA Audit Report</h1>
+    <div class="subtitle">
+      Generated: 2026-12-21 21:38:02 UTC &bull; Engine: DuckDB (In-Process Serverless) + Python + pytest
+    </div>
+    <div>
+      <span class="badge">Structured: Real Kaggle Olist Dataset (Local, Gitignored)</span>
+      <span class="badge">Unstructured: Real US Federal CFPB Archive Dataset (Local, Gitignored)</span>
+      <span class="badge">Privacy Safe: 0 Raw Records Embedded</span>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Structured Records Audited</div>
+        <div class="kpi-value">1,550,922</div>
+        <div class="kpi-sub">Across 9 relational Olist tables</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Unstructured Narratives Audited</div>
+        <div class="kpi-value">10,000</div>
+        <div class="kpi-sub">Avg length: 1194.4 chars</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">PK / FK Violations</div>
+        <div class="kpi-value" style="color: var(--green);">0</div>
+        <div class="kpi-sub">Strict relational integrity verified</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Anomalies Audited</div>
+        <div class="kpi-value" style="color: var(--amber);">1,083</div>
+        <div class="kpi-sub">Structured: 286 | Unstructured: 797</div>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="card">
+        <h3>Structured Table Volume (Olist 9 Tables)</h3>
+        <div id="olistChart" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <h3>Unstructured CFPB Top Product Categories</h3>
+        <div id="cfpbChart" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <h3>QA Audit Anomaly Breakdown (Zero Raw Rows Exposed)</h3>
+      <div id="anomalyChart" class="chart-box"></div>
+    </div>
+
+    <div class="card">
+      <h3>Detailed Verification Matrix</h3>
+      <table>
+        <thead>
+          <tr><th>Domain</th><th>QA Check</th><th>Observed Count / Metric</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Structured (SQL)</td><td>Primary Key Uniqueness (7 tables)</td><td>0 duplicates</td><td class="ok">PASS</td></tr>
+          <tr><td>Structured (SQL)</td><td>Foreign Key Referential Integrity (6 joins)</td><td>0 orphans</td><td class="ok">PASS</td></tr>
+          <tr><td>Structured (SQL)</td><td>Price &gt; 0 &amp; Freight &gt;= 0</td><td>0 invalid items</td><td class="ok">PASS</td></tr>
+          <tr><td>Structured (SQL)</td><td>Payment vs Order Item Reconciliation (&plusmn;$0.05)</td><td>261 / 98,666 orders</td><td class="warn">ANOMALY LOGGED</td></tr>
+          <tr><td>Structured (SQL)</td><td>Order Lifecycle Timestamp Anomalies</td><td>23 records</td><td class="warn">ANOMALY LOGGED</td></tr>
+          <tr><td>Structured (SQL)</td><td>Untranslated Product Categories</td><td>2 categories</td><td class="warn">ANOMALY LOGGED</td></tr>
+          <tr><td>Unstructured (Text)</td><td>Empty Narratives / Duplicate IDs</td><td>0 empty / 0 dup IDs</td><td class="ok">PASS</td></tr>
+          <tr><td>Unstructured (Hash)</td><td>Duplicate Narrative Copies (SHA-256)</td><td>793 duplicate texts</td><td class="warn">ANOMALY LOGGED</td></tr>
+          <tr><td>Unstructured (Hygiene)</td><td>UTF-8 Replacement / Control Chars / HTML Tags</td><td>0 / 0 / 0</td><td class="ok">PASS</td></tr>
+          <tr><td>Unstructured (RE2 PII)</td><td>SSN / Card / Email / Phone Pattern Matches</td><td>SSN: 0 | Card: 0 | Email: 1 | Phone: 0</td><td class="ok">PASS (0 SSN/Card)</td></tr>
+          <tr><td>Unstructured (BM25 FTS)</td><td>Full-Text Search Index Verification</td><td>'credit report': 7,364 hits | 'payment': 2,496 hits</td><td class="ok">PASS</td></tr>
+          <tr><td>Unstructured (JSON/Meta)</td><td>Missing JSON Product / Sent&lt;Received / Bad State</td><td>0 / 0 / 3</td><td class="warn">ANOMALY LOGGED</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      Data Sources: CFPB Consumer Complaint Database (Public Domain / CC0 1.0) &amp; Brazilian E-Commerce Public Dataset by Olist (CC BY-NC-SA 4.0). Raw data kept locally &amp; excluded from GitHub via .gitignore.
+    </footer>
+  </div>
+
+  <script>
+    const commonAxis = { axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#334155' } } };
+    echarts.init(document.getElementById('olistChart')).setOption({
+      tooltip: { trigger: 'axis' },
+      grid: { left: 130, right: 20, top: 15, bottom: 25 },
+      xAxis: Object.assign({ type: 'value', splitLine: { lineStyle: { color: '#1e293b' } } }, commonAxis),
+      yAxis: Object.assign({ type: 'category', data: ["customers", "orders", "order_items", "order_payments", "order_reviews", "products", "sellers", "geolocation", "category_translation"] }, commonAxis),
+      series: [{ type: 'bar', data: [99441, 99441, 112650, 103886, 99224, 32951, 3095, 1000163, 71], itemStyle: { color: '#38bdf8', borderRadius: [0, 4, 4, 0] } }]
+    });
+    echarts.init(document.getElementById('cfpbChart')).setOption({
+      tooltip: { trigger: 'axis' },
+      grid: { left: 200, right: 20, top: 15, bottom: 25 },
+      xAxis: Object.assign({ type: 'value', splitLine: { lineStyle: { color: '#1e293b' } } }, commonAxis),
+      yAxis: Object.assign({ type: 'category', data: ["Credit reporting or other personal...", "Credit reporting, credit repair se...", "Debt collection", "Checking or savings account", "Credit card", "Mortgage", "Student loan", "Vehicle loan or lease"] }, commonAxis),
+      series: [{ type: 'bar', data: [3258, 2290, 1077, 934, 760, 529, 254, 246], itemStyle: { color: '#22c55e', borderRadius: [0, 4, 4, 0] } }]
+    });
+    echarts.init(document.getElementById('anomalyChart')).setOption({
+      tooltip: { trigger: 'axis' },
+      grid: { left: 50, right: 20, top: 20, bottom: 55 },
+      xAxis: Object.assign({ type: 'category', data: ["PK Dups", "FK Orphans", "Pay Mismatch", "TS Quirks", "Untranslated Cat", "Dup Narratives", "PII Regex Hits", "Text Hygiene", "Meta/Date Quirks"], axisLabel: { color: '#94a3b8', rotate: 20 } }, commonAxis),
+      yAxis: Object.assign({ type: 'value', splitLine: { lineStyle: { color: '#334155' } } }, commonAxis),
+      series: [{ type: 'bar', data: [0, 0, 261, 23, 2, 793, 1, 0, 3], itemStyle: { color: '#f59e0b', borderRadius: [4, 4, 0, 0] } }]
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Raw & derived datasets — NEVER commit public or local data to GitHub
+data/
+*.csv
+*.json
+*.jsonl
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+
+# Local pytest raw reports (keep only sanitized summary reports if desired)
+reports/pytest_raw.html
+.env
+*.log

@@ -3,145 +3,944 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Serverless SQL &amp; Unstructured Data QA Audit Report</title>
+  <title>Serverless SQL &amp; Unstructured Data QA Report — DuckDB</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
-      --accent: #38bdf8; --green: #22c55e; --amber: #f59e0b; --border: #334155;
+      --bg:#0f172a; --surface:#1e293b; --surface-soft:#162033; --surface-deep:#0b1220; --border:#334155;
+      --text:#f1f5f9; --text-secondary:#cbd5e1; --muted:#94a3b8;
+      --emerald:#10b981; --emerald-light:#34d399; --emerald-bg:rgba(16,185,129,.14); --emerald-border:rgba(16,185,129,.35);
+      --rose:#f43f5e; --rose-light:#fb7185; --rose-bg:rgba(244,63,94,.14); --rose-border:rgba(244,63,94,.35);
+      --blue:#38bdf8; --blue-light:#7dd3fc; --blue-bg:rgba(56,189,248,.14); --blue-border:rgba(56,189,248,.35);
+      --indigo:#818cf8; --indigo-light:#a5b4fc; --indigo-bg:rgba(129,140,248,.14); --indigo-border:rgba(129,140,248,.35);
+      --teal:#2dd4bf; --teal-light:#5eead4; --teal-bg:rgba(45,212,191,.14); --teal-border:rgba(45,212,191,.35);
+      --amber:#f59e0b; --amber-light:#fbbf24; --amber-bg:rgba(245,158,11,.14); --amber-border:rgba(245,158,11,.35);
+      --violet:#a78bfa; --violet-bg:rgba(167,139,250,.14); --violet-border:rgba(167,139,250,.35);
     }
-    * { box-sizing: border-box; }
+    * { box-sizing:border-box; margin:0; padding:0; }
     body {
-      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5;
+      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.55;
+      padding:28px 20px 64px; min-height:100vh; -webkit-font-smoothing:antialiased;
     }
-    .container { max-width: 1180px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 1.7rem; }
-    .subtitle { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
-    .badge {
-      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem;
-      background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
-      margin-right: 8px;
-    }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 20px 0; }
+    .num { font-variant-numeric:tabular-nums; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.81rem; }
+    .container { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+      background:var(--surface); border:1px solid var(--border); border-radius:16px;
+      box-shadow:0 4px 20px rgba(2,6,23,.32);
     }
-    .kpi-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-value { font-size: 1.65rem; font-weight: 700; margin-top: 6px; }
-    .kpi-sub { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
-    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .chart-box { height: 320px; width: 100%; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .ok { color: var(--green); font-weight: 600; }
-    .warn { color: var(--amber); font-weight: 600; }
-    footer { margin-top: 24px; color: var(--muted); font-size: 0.82rem; text-align: center; }
+    .header-card { overflow:hidden; }
+    .header-banner {
+      background:linear-gradient(135deg,#0b1120 0%,#1e1b4b 52%,#0f172a 100%);
+      color:#fff; padding:26px 30px; display:flex; flex-wrap:wrap;
+      justify-content:space-between; align-items:flex-start; gap:16px;
+    }
+    .header-pill {
+      display:inline-flex; align-items:center; gap:7px; padding:4px 12px; border-radius:999px;
+      font-size:.75rem; font-weight:600; background:rgba(16,185,129,.14);
+      border:1px solid rgba(16,185,129,.35); color:#6ee7b7; margin-bottom:10px;
+    }
+    .header-banner h1 { font-size:1.7rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
+    .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
+    .header-sub strong { color:#fff; font-weight:600; }
+    .print-btn {
+      display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
+      background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700;
+      cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.35);
+    }
+    .print-btn:hover { background:#e0f2fe; }
+    .meta-strip {
+      background:var(--surface-soft); border-top:1px solid var(--border); padding:11px 30px;
+      display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+      gap:10px; font-size:.78rem; color:var(--text-secondary);
+    }
+    .meta-strip-left { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px; }
+    @media (max-width:1024px) { .kpi-grid { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); } }
+    .kpi-card {
+      padding:18px 20px; border-top:4px solid var(--blue);
+      display:flex; flex-direction:column; justify-content:space-between; gap:12px;
+    }
+    .kpi-card.emerald { border-top-color:var(--emerald); }
+    .kpi-card.indigo { border-top-color:var(--indigo); }
+    .kpi-card.teal { border-top-color:var(--teal); }
+    .kpi-card.amber { border-top-color:var(--amber); }
+    .kpi-top { display:flex; justify-content:space-between; align-items:center; }
+    .kpi-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+    .kpi-icon {
+      width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
+      background:var(--blue-bg); color:var(--blue-light); font-size:.95rem;
+    }
+    .kpi-card.emerald .kpi-icon { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .kpi-icon { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .kpi-icon { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .kpi-icon { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-value { font-size:1.85rem; font-weight:800; letter-spacing:-.02em; color:var(--text); line-height:1.1; }
+    .kpi-card.emerald .kpi-value { color:var(--emerald-light); }
+    .kpi-card.amber .kpi-value { color:var(--amber-light); }
+    .kpi-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+    .mini-pill {
+      padding:2px 9px; border-radius:999px; font-size:.7rem; font-weight:700;
+      background:var(--blue-bg); color:var(--blue-light);
+    }
+    .kpi-card.emerald .mini-pill { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .mini-pill { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .mini-pill { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .mini-pill { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-hint { font-size:.72rem; color:var(--muted); }
+    .charts-grid { display:grid; grid-template-columns:340px 1fr; gap:18px; }
+    @media (max-width:880px) { .charts-grid { grid-template-columns:1fr; } }
+    .echarts-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    @media (max-width:920px) { .echarts-grid { grid-template-columns:1fr; } }
+    .panel { padding:22px 24px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:16px; }
+    .panel h2 { font-size:1.02rem; font-weight:700; color:var(--text); }
+    .panel-sub { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .tag-pill {
+      padding:4px 10px; border-radius:999px; font-size:.72rem; font-weight:700;
+      background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); white-space:nowrap;
+    }
+    .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px; }
+    .legend { display:flex; gap:16px; font-size:.82rem; font-weight:600; color:var(--text-secondary); }
+    .legend-item { display:inline-flex; align-items:center; gap:7px; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .bar-list { display:flex; flex-direction:column; gap:11px; padding-top:2px; }
+    .bar-row { display:grid; grid-template-columns:235px 1fr 78px; align-items:center; gap:12px; font-size:.82rem; }
+    @media (max-width:640px) { .bar-row { grid-template-columns:1fr; gap:5px; } }
+    .bar-label { display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; color:var(--text-secondary); }
+    .bar-tc {
+      font-size:.69rem; font-weight:700; padding:2px 7px; border-radius:6px;
+      background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border);
+    }
+    .bar-track { background:var(--surface-deep); border-radius:999px; height:13px; overflow:hidden; border:1px solid var(--border); }
+    .bar-fill { height:100%; border-radius:999px; }
+    .bar-fill.pass-0 { background:linear-gradient(90deg,#38bdf8,#818cf8); }
+    .bar-fill.pass-1 { background:linear-gradient(90deg,#2dd4bf,#10b981); }
+    .bar-fill.pass-2 { background:linear-gradient(90deg,#818cf8,#a78bfa); }
+    .bar-fill.pass-3 { background:linear-gradient(90deg,#0ea5e9,#2dd4bf); }
+    .bar-fill.fail { background:linear-gradient(90deg,#f59e0b,#f43f5e); }
+    .bar-val { text-align:right; color:var(--text-secondary); font-weight:700; font-size:.8rem; }
+    .chart-box { height:310px; width:100%; }
+    .api-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+    .api-card { padding:20px 22px; border-left:4px solid var(--indigo); }
+    .api-card.alt { border-left-color:var(--teal); }
+    .api-card-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
+    .api-name { font-weight:800; font-size:1.02rem; color:var(--text); }
+    .api-url { font-size:.78rem; color:var(--muted); word-break:break-word; margin-bottom:12px; }
+    .progress-track { height:9px; background:var(--surface-deep); border-radius:999px; overflow:hidden; margin-bottom:10px; border:1px solid var(--border); }
+    .progress-fill { height:100%; background:linear-gradient(90deg,#10b981,#2dd4bf); border-radius:999px; }
+    .api-stats { display:flex; justify-content:space-between; font-size:.8rem; color:var(--text-secondary); font-weight:600; flex-wrap:wrap; gap:8px; }
+    .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+    .toolbar h2 { font-size:1.15rem; font-weight:800; }
+    .filter-group { display:flex; flex-wrap:wrap; gap:8px; }
+    .filter-btn {
+      background:var(--surface); color:var(--text-secondary); border:1px solid var(--border);
+      padding:7px 14px; border-radius:999px; font-size:.8rem; font-weight:600; cursor:pointer;
+    }
+    .filter-btn:hover { border-color:var(--indigo); color:var(--text); }
+    .filter-btn.active { background:var(--indigo); color:#0f172a; border-color:var(--indigo); font-weight:700; }
+    .test-list { display:flex; flex-direction:column; gap:14px; }
+    .test-card { border-left:5px solid var(--emerald); overflow:hidden; }
+    .test-card.failed { border-left-color:var(--rose); }
+    .test-summary {
+      padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between;
+      align-items:center; gap:12px; cursor:pointer; background:var(--surface);
+    }
+    .test-summary:hover { background:#243247; }
+    .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .tc-id {
+      font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800;
+      padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border);
+    }
+    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; }
+    .method-SQL { background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .method-JOIN { background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .method-RECON { background:var(--amber-bg); color:var(--amber-light); border:1px solid var(--amber-border); }
+    .method-HASH { background:var(--violet-bg); color:var(--violet); border:1px solid var(--violet-border); }
+    .method-REGEX { background:var(--teal-bg); color:var(--teal-light); border:1px solid var(--teal-border); }
+    .method-FTS { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .method-NEG { background:var(--rose-bg); color:var(--rose-light); border:1px solid var(--rose-border); }
+    .api-tag {
+      font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px;
+      background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border);
+    }
+    .test-title { font-weight:700; font-size:.96rem; color:var(--text); }
+    .test-right { display:flex; align-items:center; gap:10px; }
+    .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; }
+    .status-pill.passed { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .status-pill.failed { background:var(--rose-bg); color:var(--rose-light); border:1px solid var(--rose-border); }
+    .dur-pill {
+      font-size:.78rem; font-weight:700; color:var(--text-secondary);
+      background:var(--surface-deep); border:1px solid var(--border); padding:4px 10px; border-radius:999px;
+    }
+    .chevron { color:var(--muted); font-size:.82rem; transition:transform .2s; }
+    .test-card.open .chevron { transform:rotate(180deg); }
+    .test-details { display:none; padding:18px 22px 22px; border-top:1px solid var(--border); background:var(--surface-soft); }
+    .test-card.open .test-details { display:block; }
+    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:14px; }
+    .info-box { background:var(--surface-deep); border:1px solid var(--border); border-radius:12px; padding:11px 14px; }
+    .info-box .lbl { font-size:.7rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+    .info-box .val { font-size:.85rem; font-weight:600; word-break:break-word; color:var(--text); }
+    .callout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin-bottom:14px; }
+    .callout { border-radius:12px; padding:12px 15px; font-size:.84rem; line-height:1.5; }
+    .callout.blue { background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.28); color:#bae6fd; }
+    .callout.teal { background:rgba(45,212,191,.10); border:1px solid rgba(45,212,191,.28); color:#ccfbf1; }
+    .callout-title { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; opacity:.92; }
+    .assertions-title { font-size:.74rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:8px; }
+    .assertions { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; margin-bottom:16px; }
+    .assertions li {
+      font-size:.82rem; font-weight:500; padding:8px 12px; border-radius:10px;
+      background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.26);
+      display:flex; align-items:center; gap:8px; color:var(--text-secondary);
+    }
+    .assertions li .chk { color:var(--emerald-light); font-weight:800; }
+    .code-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+    .code-lbl { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:6px; }
+    pre {
+      background:#090f1d; border:1px solid var(--border); border-radius:12px;
+      padding:13px 15px; overflow-x:auto; font-size:.77rem; color:#e2e8f0; max-height:260px; overflow-y:auto; line-height:1.5;
+    }
+    .footer {
+      padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+      gap:10px; font-size:.78rem; color:var(--muted); background:var(--surface-soft);
+    }
+    @media print {
+      @page { size:A4 portrait; margin:10mm; }
+      body { background:#0f172a !important; color:#f1f5f9 !important; padding:0 !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+      .no-print { display:none !important; }
+      .card { box-shadow:none !important; break-inside:avoid; page-break-inside:avoid; }
+      .test-details { display:block !important; }
+      .kpi-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:8px !important; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Serverless SQL &amp; Unstructured Data QA Audit Report</h1>
-    <div class="subtitle">
-      Generated: 2026-12-21 21:38:02 UTC &bull; Engine: DuckDB (In-Process Serverless) + Python + pytest
-    </div>
-    <div>
-      <span class="badge">Structured: Real Kaggle Olist Dataset (Local, Gitignored)</span>
-      <span class="badge">Unstructured: Real US Federal CFPB Archive Dataset (Local, Gitignored)</span>
-      <span class="badge">Privacy Safe: 0 Raw Records Embedded</span>
-    </div>
+    <header class="card header-card">
+      <div class="header-banner">
+        <div>
+          <div class="header-pill">
+            <span>&#10004; All 27 Serverless QA Checks Passing</span>
+            <span>&middot;</span>
+            <span>DuckDB + Python (pandas) + pytest</span>
+          </div>
+          <h1>Serverless SQL &amp; Unstructured Data QA Report — DuckDB</h1>
+          <div class="header-sub">
+            <span>Datasets: <strong>Kaggle Olist (9 Tables)</strong> &amp; <strong>US Federal CFPB Narratives</strong></span>
+            <span>Total Audit Time: <strong class="num">18,227.1 ms</strong></span>
+            <span>Pass Rate: <strong class="num">100%</strong></span>
+          </div>
+        </div>
+        <button type="button" class="print-btn no-print" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+      </div>
+      <div class="meta-strip">
+        <div class="meta-strip-left">
+          <span><span class="status-dot" style="background:#10b981;"></span><strong>Execution Status:</strong> 27 of 27 Passed</span>
+          <span><strong>Privacy Hygiene:</strong> 0 Raw Records Embedded (.gitignore Isolated)</span>
+          <span><strong>Architecture:</strong> 100% Serverless In-Process (Zero External DB Servers)</span>
+        </div>
+        <span class="num">Generated: 2026-12-21 22:14:08 UTC</span>
+      </div>
+    </header>
 
-    <div class="kpi-grid">
-      <div class="card">
-        <div class="kpi-label">Structured Records Audited</div>
-        <div class="kpi-value">1,550,922</div>
-        <div class="kpi-sub">Across 9 relational Olist tables</div>
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Automated Tests</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">27</div>
+        <div class="kpi-foot"><span class="mini-pill">20 Struct &middot; 7 Unstruct</span><span class="kpi-hint">pytest suite</span></div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Unstructured Narratives Audited</div>
-        <div class="kpi-value">10,000</div>
-        <div class="kpi-sub">Avg length: 1194.4 chars</div>
+      <div class="card kpi-card emerald">
+        <div class="kpi-top"><span class="kpi-label">Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
+        <div class="kpi-value num">100%</div>
+        <div class="kpi-foot"><span class="mini-pill">27/27 Passed</span><span class="kpi-hint">0 failures</span></div>
       </div>
-      <div class="card">
-        <div class="kpi-label">PK / FK Violations</div>
-        <div class="kpi-value" style="color: var(--green);">0</div>
-        <div class="kpi-sub">Strict relational integrity verified</div>
+      <div class="card kpi-card indigo">
+        <div class="kpi-top"><span class="kpi-label">Structured Rows</span><span class="kpi-icon">&#128451;</span></div>
+        <div class="kpi-value num">1,550,922</div>
+        <div class="kpi-foot"><span class="mini-pill">9 Olist Tables</span><span class="kpi-hint">0 PK/FK errors</span></div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Anomalies Audited</div>
-        <div class="kpi-value" style="color: var(--amber);">1,083</div>
-        <div class="kpi-sub">Structured: 286 | Unstructured: 797</div>
+      <div class="card kpi-card teal">
+        <div class="kpi-top"><span class="kpi-label">Unstructured Text</span><span class="kpi-icon">&#128196;</span></div>
+        <div class="kpi-value num">10,000</div>
+        <div class="kpi-foot"><span class="mini-pill">CFPB Archive</span><span class="kpi-hint">Avg 1194.4 chars</span></div>
       </div>
-    </div>
+      <div class="card kpi-card amber">
+        <div class="kpi-top"><span class="kpi-label">Anomalies Audited</span><span class="kpi-icon">&#9888;</span></div>
+        <div class="kpi-value num">1,083</div>
+        <div class="kpi-foot"><span class="mini-pill">286 S &middot; 797 U</span><span class="kpi-hint">Documented</span></div>
+      </div>
+    </section>
 
-    <div class="charts">
-      <div class="card">
-        <h3>Structured Table Volume (Olist 9 Tables)</h3>
+    <section class="charts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Pass / Fail Distribution</h2><div class="panel-sub">Automated pytest assertion health across both suites</div></div>
+          <span class="tag-pill">100%</span>
+        </div>
+        <div class="donut-wrap">
+          <svg width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
+            <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
+            <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">27/27 PASSED</text>
+          </svg>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (27)</span>
+            <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
+          </div>
+        </div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>DuckDB Query Latency by Audit Check</h2><div class="panel-sub">In-process serverless SQL, RE2 regex &amp; BM25 execution time per check group</div></div>
+          <span class="tag-pill">Lower is faster</span>
+        </div>
+        <div class="bar-list">
+          <div class="bar-row">
+            <div class="bar-label" title="TC-01: Verify Primary Key Uniqueness Across All Core Relational Tables">
+              <span class="bar-tc">TC-01</span>
+              <span>PK Uniqueness (7 Tables)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:13.9%;"></div></div>
+            <div class="bar-val num">311.0 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-02: Verify Foreign Key Referential Integrity Across 6 Multi-Table Joins">
+              <span class="bar-tc">TC-02</span>
+              <span>FK Referential Integrity</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:13.6%;"></div></div>
+            <div class="bar-val num">304.6 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-03: Validate Non-Negative Item Prices, Freight Values &amp; Review Score Domain">
+              <span class="bar-tc">TC-03</span>
+              <span>Price &amp; Review Bounds</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-2" style="width:4.0%;"></div></div>
+            <div class="bar-val num">15.8 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-04: Reconcile Order Item Totals (Price + Freight) Against Order Payments">
+              <span class="bar-tc">TC-04</span>
+              <span>Payment Reconciliation</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-3" style="width:7.1%;"></div></div>
+            <div class="bar-val num">159.8 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-05: Audit Order Lifecycle Timestamp Chronology &amp; Category Translation Coverage">
+              <span class="bar-tc">TC-05</span>
+              <span>Timestamp &amp; Category Audit</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:4.0%;"></div></div>
+            <div class="bar-val num">83.9 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-06: Audit Unstructured CFPB Completeness &amp; SHA-256 Duplicate Narratives">
+              <span class="bar-tc">TC-06</span>
+              <span>Narrative &amp; Hash Audit</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:100.0%;"></div></div>
+            <div class="bar-val num">2240.5 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-07: Verify UTF-8 Encoding Integrity, Control Bytes &amp; Raw HTML Exclusion">
+              <span class="bar-tc">TC-07</span>
+              <span>UTF-8 &amp; Text Hygiene</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-2" style="width:9.2%;"></div></div>
+            <div class="bar-val num">207.1 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-08: Scan Unstructured Narratives for Unredacted PII Patterns (Compliance QA)">
+              <span class="bar-tc">TC-08</span>
+              <span>RE2 PII Leakage Scan</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-3" style="width:21.8%;"></div></div>
+            <div class="bar-val num">489.3 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-09: Validate Serverless BM25 Full-Text Search &amp; Semi-Structured JSON Metadata">
+              <span class="bar-tc">TC-09</span>
+              <span>BM25 FTS &amp; JSON Meta</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-0" style="width:10.5%;"></div></div>
+            <div class="bar-val num">236.2 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="TC-10: Negative QA Proof: Verify Detectors Catch Injected Structured &amp; PII Defects">
+              <span class="bar-tc">TC-10</span>
+              <span>Negative Defect Proof</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill pass-1" style="width:22.1%;"></div></div>
+            <div class="bar-val num">494.8 ms</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-grid">
+      <div class="card api-card">
+        <div class="api-card-head">
+          <span class="api-name">Structured SQL &mdash; Kaggle Olist E-Commerce</span>
+          <span class="status-pill passed">20/20 Passed</span>
+        </div>
+        <div class="api-url mono">Real Kaggle Olist Dataset (Local, Gitignored) &bull; Load time: 3,992.6 ms</div>
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+        <div class="api-stats num">
+          <span>1,550,922 rows &bull; 0 PK/FK violations</span>
+          <span>286 anomalies logged</span>
+        </div>
+      </div>
+      <div class="card api-card alt">
+        <div class="api-card-head">
+          <span class="api-name">Unstructured Text &mdash; US Federal CFPB Narratives</span>
+          <span class="status-pill passed">7/7 Passed</span>
+        </div>
+        <div class="api-url mono">Real US Federal CFPB Archive Dataset (Local, Gitignored) &bull; Load + BM25 FTS index: 9,488.0 ms</div>
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+        <div class="api-stats num">
+          <span>10,000 narratives &bull; 0 SSN/Card leaks</span>
+          <span>797 anomalies logged</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="echarts-grid">
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Structured Table Volume (Olist 9 Tables)</h2><div class="panel-sub">Exact row count verified per relational table in DuckDB</div></div>
+          <span class="tag-pill">Apache ECharts</span>
+        </div>
         <div id="olistChart" class="chart-box"></div>
       </div>
-      <div class="card">
-        <h3>Unstructured CFPB Top Product Categories</h3>
+      <div class="card panel">
+        <div class="panel-head">
+          <div><h2>Unstructured CFPB Top Product Categories</h2><div class="panel-sub">Distribution across 10,000 audited consumer complaint narratives</div></div>
+          <span class="tag-pill">Apache ECharts</span>
+        </div>
         <div id="cfpbChart" class="chart-box"></div>
       </div>
-    </div>
+    </section>
 
-    <div class="card" style="margin-bottom: 20px;">
-      <h3>QA Audit Anomaly Breakdown (Zero Raw Rows Exposed)</h3>
-      <div id="anomalyChart" class="chart-box"></div>
-    </div>
+    <section class="card panel">
+      <div class="panel-head">
+        <div><h2>QA Audit Anomaly Breakdown (Sanitized Aggregates)</h2><div class="panel-sub">All 1,083 documented anomalies categorized across structured and unstructured checks &mdash; zero raw records exposed</div></div>
+        <span class="tag-pill">1,083 Flagged</span>
+      </div>
+      <div id="anomalyChart" class="chart-box" style="height:290px;"></div>
+    </section>
 
-    <div class="card">
-      <h3>Detailed Verification Matrix</h3>
-      <table>
-        <thead>
-          <tr><th>Domain</th><th>QA Check</th><th>Observed Count / Metric</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Structured (SQL)</td><td>Primary Key Uniqueness (7 tables)</td><td>0 duplicates</td><td class="ok">PASS</td></tr>
-          <tr><td>Structured (SQL)</td><td>Foreign Key Referential Integrity (6 joins)</td><td>0 orphans</td><td class="ok">PASS</td></tr>
-          <tr><td>Structured (SQL)</td><td>Price &gt; 0 &amp; Freight &gt;= 0</td><td>0 invalid items</td><td class="ok">PASS</td></tr>
-          <tr><td>Structured (SQL)</td><td>Payment vs Order Item Reconciliation (&plusmn;$0.05)</td><td>261 / 98,666 orders</td><td class="warn">ANOMALY LOGGED</td></tr>
-          <tr><td>Structured (SQL)</td><td>Order Lifecycle Timestamp Anomalies</td><td>23 records</td><td class="warn">ANOMALY LOGGED</td></tr>
-          <tr><td>Structured (SQL)</td><td>Untranslated Product Categories</td><td>2 categories</td><td class="warn">ANOMALY LOGGED</td></tr>
-          <tr><td>Unstructured (Text)</td><td>Empty Narratives / Duplicate IDs</td><td>0 empty / 0 dup IDs</td><td class="ok">PASS</td></tr>
-          <tr><td>Unstructured (Hash)</td><td>Duplicate Narrative Copies (SHA-256)</td><td>793 duplicate texts</td><td class="warn">ANOMALY LOGGED</td></tr>
-          <tr><td>Unstructured (Hygiene)</td><td>UTF-8 Replacement / Control Chars / HTML Tags</td><td>0 / 0 / 0</td><td class="ok">PASS</td></tr>
-          <tr><td>Unstructured (RE2 PII)</td><td>SSN / Card / Email / Phone Pattern Matches</td><td>SSN: 0 | Card: 0 | Email: 1 | Phone: 0</td><td class="ok">PASS (0 SSN/Card)</td></tr>
-          <tr><td>Unstructured (BM25 FTS)</td><td>Full-Text Search Index Verification</td><td>'credit report': 7,364 hits | 'payment': 2,496 hits</td><td class="ok">PASS</td></tr>
-          <tr><td>Unstructured (JSON/Meta)</td><td>Missing JSON Product / Sent&lt;Received / Bad State</td><td>0 / 0 / 3</td><td class="warn">ANOMALY LOGGED</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <section class="toolbar">
+      <h2>Detailed Test Case Verification (10 Audit Groups &middot; 27 pytest Cases)</h2>
+      <div class="filter-group no-print">
+        <button class="filter-btn active" onclick="filterTests('all', this)">All (10)</button>
+        <button class="filter-btn" onclick="filterTests('structured', this)">Structured Olist (5)</button>
+        <button class="filter-btn" onclick="filterTests('unstructured', this)">Unstructured CFPB (4)</button>
+        <button class="filter-btn" onclick="filterTests('negative', this)">Negative QA Proof (1)</button>
+      </div>
+    </section>
 
-    <footer>
-      Data Sources: CFPB Consumer Complaint Database (Public Domain / CC0 1.0) &amp; Brazilian E-Commerce Public Dataset by Olist (CC BY-NC-SA 4.0). Raw data kept locally &amp; excluded from GitHub via .gitignore.
+    <section class="test-list">
+      <article class="card test-card passed open" data-status="passed" data-domain="structured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-01</span>
+            <span class="method-pill method-SQL">SQL</span>
+            <span class="api-tag">Structured (Olist)</span>
+            <span class="test-title">Verify Primary Key Uniqueness Across All Core Relational Tables</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">311.0 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">7 Olist tables (customers, orders, order_items, order_payments, products, sellers, category_translation)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 duplicates -&gt; 0 duplicates</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">311.0 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Groups every primary key and composite key (e.g., order_id + order_item_id) using DuckDB SQL HAVING COUNT(*) &gt; 1 to confirm strict entity uniqueness.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Duplicate primary keys silently inflate revenue totals and break downstream JOIN cardinality across BI dashboards.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>customers(customer_id) has 0 duplicates across 99,441 rows</span></li><li class="ok"><span class="chk">&#10004;</span><span>orders(order_id) has 0 duplicates across 99,441 rows</span></li><li class="ok"><span class="chk">&#10004;</span><span>order_items(order_id, order_item_id) composite key is 100% unique (112,650 rows)</span></li><li class="ok"><span class="chk">&#10004;</span><span>order_payments, products, sellers &amp; category_translation all pass with 0 key collisions</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COUNT(*) FROM (
+  SELECT order_id, order_item_id, COUNT(*) AS cnt
+  FROM order_items
+  GROUP BY order_id, order_item_id
+  HAVING COUNT(*) &gt; 1
+);</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;tables_verified&quot;: 7,
+  &quot;duplicate_pks_found&quot;: 0,
+  &quot;rows_scanned&quot;: 451535
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed open" data-status="passed" data-domain="structured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-02</span>
+            <span class="method-pill method-JOIN">JOIN</span>
+            <span class="api-tag">Structured (Olist)</span>
+            <span class="test-title">Verify Foreign Key Referential Integrity Across 6 Multi-Table Joins</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">304.6 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">6 parent-child relationships (orders-&gt;customers, items-&gt;orders/products/sellers, payments/reviews-&gt;orders)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 orphan keys -&gt; 0 orphan keys</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">304.6 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes LEFT JOIN anti-join queries across all 6 relational links to detect child records referencing missing parent IDs.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Orphan foreign keys cause silent data loss in INNER JOIN analytics and indicate broken transactional ETL loads.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>orders.customer_id -&gt; customers.customer_id: 0 orphans</span></li><li class="ok"><span class="chk">&#10004;</span><span>order_items.order_id -&gt; orders.order_id: 0 orphans</span></li><li class="ok"><span class="chk">&#10004;</span><span>order_items.product_id -&gt; products.product_id &amp; seller_id -&gt; sellers.seller_id: 0 orphans</span></li><li class="ok"><span class="chk">&#10004;</span><span>order_payments &amp; order_reviews -&gt; orders.order_id: 0 orphans</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COUNT(*) FROM order_items c
+LEFT JOIN orders p ON c.order_id = p.order_id
+WHERE c.order_id IS NOT NULL AND p.order_id IS NULL;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;relationships_verified&quot;: 6,
+  &quot;orphan_records_found&quot;: 0
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="structured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-03</span>
+            <span class="method-pill method-SQL">SQL</span>
+            <span class="api-tag">Structured (Olist)</span>
+            <span class="test-title">Validate Non-Negative Item Prices, Freight Values &amp; Review Score Domain</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">15.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">order_items (price, freight_value) &amp; order_reviews (review_score)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 domain violations -&gt; 0 violations</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">15.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Audits every line item for price &lt;= 0 or freight_value &lt; 0, and verifies all review scores remain strictly within the 1 to 5 rating scale.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Out-of-domain numeric values distort Gross Merchandise Value (GMV) calculations and customer satisfaction KPIs.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (2)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>All 112,650 order_items have strictly positive price (&gt; 0) and non-negative freight (&gt;= 0)</span></li><li class="ok"><span class="chk">&#10004;</span><span>All 99,224 order_reviews have valid integer scores between 1 and 5</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COUNT(*) FROM order_items WHERE price &lt;= 0 OR freight_value &lt; 0;
+SELECT COUNT(*) FROM order_reviews WHERE review_score IS NULL OR review_score NOT BETWEEN 1 AND 5;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;invalid_price_or_freight_rows&quot;: 0,
+  &quot;invalid_review_score_rows&quot;: 0
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="structured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-04</span>
+            <span class="method-pill method-RECON">RECON</span>
+            <span class="api-tag">Structured (Olist)</span>
+            <span class="test-title">Reconcile Order Item Totals (Price + Freight) Against Order Payments</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">159.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">CTE Join: SUM(order_items.price + freight_value) vs SUM(order_payments.payment_value)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">&lt;1.0% mismatch threshold -&gt; 261 / 98,666 (0.26%)</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">159.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Aggregates multi-item baskets and multi-installment/voucher payments per order_id using CTEs and flags orders whose paid total diverges by &gt; $0.05.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Financial reconciliation catches rounding drift, missing payment rows, and partial-voucher accounting discrepancies.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Reconciled 98,666 distinct orders across items and payments</span></li><li class="ok"><span class="chk">&#10004;</span><span>99.74%+ reconciliation match rate; 261 real-world mismatched orders logged</span></li><li class="ok"><span class="chk">&#10004;</span><span>Total expected value: $15,843,553.24 vs paid value: $15,846,280.17</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>WITH item_totals AS (
+  SELECT order_id, ROUND(SUM(price + freight_value), 2) AS expected_total
+  FROM order_items GROUP BY order_id
+), pay_totals AS (
+  SELECT order_id, ROUND(SUM(payment_value), 2) AS paid_total
+  FROM order_payments GROUP BY order_id
+)
+SELECT COUNT(*), SUM(CASE WHEN ABS(COALESCE(p.paid_total,0) - i.expected_total) &gt; 0.05 THEN 1 ELSE 0 END)
+FROM item_totals i LEFT JOIN pay_totals p ON i.order_id = p.order_id;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;orders_compared&quot;: 98666,
+  &quot;mismatched_orders&quot;: 261,
+  &quot;sum_expected_value&quot;: 15843553.24,
+  &quot;sum_paid_value&quot;: 15846280.17
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="structured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-05</span>
+            <span class="method-pill method-SQL">SQL</span>
+            <span class="api-tag">Structured (Olist)</span>
+            <span class="test-title">Audit Order Lifecycle Timestamp Chronology &amp; Category Translation Coverage</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">83.9 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">orders (purchase/approved/carrier/delivered timestamps) &amp; products -&gt; category_translation</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 purchase inversions &amp; &lt;=5 untranslated -&gt; 23 TS quirks, 2 untranslated</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">83.9 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Verifies chronological ordering of purchase -&gt; approval -&gt; carrier handoff -&gt; customer delivery, plus lookup completeness against English category translations.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Inverted timestamps break SLA delivery-time metrics, and untranslated lookup keys produce NULL labels in executive reports.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>approved_before_purchase: 0 | delivered_before_purchase: 0</span></li><li class="ok"><span class="chk">&#10004;</span><span>Flagged 23 carrier-vs-customer timestamp quirks (&lt;0.1% audit bound)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Identified 2 untranslated Portuguese product categories in lookup table</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COUNT(*) FROM orders
+WHERE CAST(order_delivered_customer_date AS TIMESTAMP)
+    &lt; CAST(order_delivered_carrier_date AS TIMESTAMP);</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;timestamp_anomalies&quot;: {
+    &quot;approved_before_purchase&quot;: 0,
+    &quot;delivered_before_purchase&quot;: 0,
+    &quot;delivered_before_carrier&quot;: 23
+  },
+  &quot;untranslated_categories&quot;: 2
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="unstructured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-06</span>
+            <span class="method-pill method-HASH">HASH</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Audit Unstructured CFPB Completeness &amp; SHA-256 Duplicate Narratives</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">2240.5 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">cfpb_complaints (10,000 unstructured narratives)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 empty / 0 dup IDs -&gt; 0 empty, 793 dup copies audited</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">2240.5 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Validates non-empty unstructured text payloads, unique complaint IDs, character-length statistics, and normalized SHA-256 hashing to surface identical repeated narratives.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Duplicate complaint narratives skew NLP topic frequency, sentiment ratios, and operational escalation counts.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Loaded 10,000 unstructured narratives (avg 1194.4 chars, max 32,520 chars)</span></li><li class="ok"><span class="chk">&#10004;</span><span>0 empty narratives and 0 duplicate complaint_id keys</span></li><li class="ok"><span class="chk">&#10004;</span><span>Detected 793 exact duplicate narrative copies via SQL sha256()</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COALESCE(SUM(cnt - 1), 0) FROM (
+  SELECT sha256(LOWER(TRIM(narrative))) AS h, COUNT(*) AS cnt
+  FROM cfpb_complaints GROUP BY h HAVING COUNT(*) &gt; 1
+);</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;basic&quot;: {
+    &quot;total_records&quot;: 10000,
+    &quot;empty_narratives&quot;: 0,
+    &quot;short_narratives&quot;: 2,
+    &quot;avg_char_length&quot;: 1194.4,
+    &quot;max_char_length&quot;: 32520
+  },
+  &quot;duplicates&quot;: {
+    &quot;duplicate_complaint_ids&quot;: 0,
+    &quot;duplicate_narrative_copies&quot;: 793
+  }
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="unstructured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-07</span>
+            <span class="method-pill method-REGEX">REGEX</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Verify UTF-8 Encoding Integrity, Control Bytes &amp; Raw HTML Exclusion</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">207.1 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">RE2 hygiene scan across 10,000 narratives</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 artifacts -&gt; 0 artifacts</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">207.1 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Scans raw text for Unicode replacement characters (U+FFFD), unstripped binary control characters, and residual HTML/script tags using DuckDB&#x27;s RE2 regex engine.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Encoding corruption and injected HTML artifacts break downstream JSON serializers, search tokenizers, and LLM pipelines.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>UTF-8 replacement characters (U+FFFD): 0</span></li><li class="ok"><span class="chk">&#10004;</span><span>Unstripped binary control characters: 0</span></li><li class="ok"><span class="chk">&#10004;</span><span>Raw HTML/script tag artifacts: 0</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT
+  SUM(CASE WHEN narrative LIKE &#x27;%&#x27; || chr(65533) || &#x27;%&#x27; THEN 1 ELSE 0 END) AS utf8_bad,
+  SUM(CASE WHEN regexp_matches(narrative, &#x27;&lt;(script|div|span|br|p|html)\\b[^&gt;]*&gt;&#x27;) THEN 1 ELSE 0 END) AS html_tags
+FROM cfpb_complaints;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;utf8_replacement_chars&quot;: 0,
+  &quot;control_char_records&quot;: 0,
+  &quot;html_artifact_records&quot;: 0
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="unstructured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-08</span>
+            <span class="method-pill method-REGEX">REGEX</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Scan Unstructured Narratives for Unredacted PII Patterns (Compliance QA)</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">489.3 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">RE2 patterns: SSN, Credit Card, Email, Phone &amp; Redaction Masks (XXXX)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 SSN/Card leaks -&gt; SSN: 0, Card: 0, Email: 1</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">489.3 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Runs safe, linear-time RE2 regular expressions inside DuckDB SQL to detect potential SSN, payment card, phone, and email leakage while verifying active CFPB XXXX masking.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Prevents sensitive consumer PII exposure in federal/regulated data lakes (aligned with HIPAA/FIPS/FedRAMP hygiene controls).</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>0 SSN pattern matches and 0 payment card pattern matches across 10,000 narratives</span></li><li class="ok"><span class="chk">&#10004;</span><span>0 phone pattern matches; 1 email-like pattern flagged for audit</span></li><li class="ok"><span class="chk">&#10004;</span><span>Verified active CFPB redaction masking (&#x27;XXXX&#x27;) in 8,244 records</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT
+  SUM(CASE WHEN regexp_matches(narrative, &#x27;\\b\\d{3}-\\d{2}-\\d{4}\\b&#x27;) THEN 1 ELSE 0 END) AS ssn_hits,
+  SUM(CASE WHEN regexp_matches(narrative, &#x27;[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}&#x27;) THEN 1 ELSE 0 END) AS email_hits
+FROM cfpb_complaints;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;email_pattern_matches&quot;: 1,
+  &quot;ssn_pattern_matches&quot;: 0,
+  &quot;phone_pattern_matches&quot;: 0,
+  &quot;card_pattern_matches&quot;: 0,
+  &quot;redaction_mask_records&quot;: 8244
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="unstructured">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-09</span>
+            <span class="method-pill method-FTS">FTS</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Validate Serverless BM25 Full-Text Search &amp; Semi-Structured JSON Metadata</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">236.2 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">DuckDB FTS BM25 index + JSON path metadata_json-&gt;&gt;&#x27;$.product&#x27; &amp; date/state rules</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">Relevant hits &gt; 0, nonsense = 0 -&gt; credit:7,364, pay:2,496, nonsense:0</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">236.2 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Queries DuckDB&#x27;s in-process BM25 full-text index for domain keywords and nonexistent tokens, while cross-checking JSON metadata, chronological sent dates, and US state codes.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Proves unstructured search indexes rank relevant records accurately without false positives and stay consistent with structured JSON attributes.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>BM25 &#x27;credit report&#x27; returned 7,364 ranked hits; &#x27;payment&#x27; returned 2,496 hits</span></li><li class="ok"><span class="chk">&#10004;</span><span>Nonexistent nonsense token (&#x27;zxqvbnmjqwkplm&#x27;) returned exactly 0 false positives</span></li><li class="ok"><span class="chk">&#10004;</span><span>0 missing JSON products, 0 sent-before-received inversions, 3 non-standard state codes logged</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COUNT(*) FROM (
+  SELECT complaint_id, fts_main_cfpb_complaints.match_bm25(complaint_id, &#x27;credit report&#x27;) AS score
+  FROM cfpb_complaints
+) WHERE score IS NOT NULL;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;bm25_credit_report_hits&quot;: 7364,
+  &quot;bm25_payment_hits&quot;: 2496,
+  &quot;bm25_nonsense_false_positives&quot;: 0,
+  &quot;cross_field_metadata&quot;: {
+    &quot;missing_json_product&quot;: 0,
+    &quot;sent_before_received&quot;: 0,
+    &quot;invalid_state_codes&quot;: 3
+  }
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-domain="negative">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">TC-10</span>
+            <span class="method-pill method-NEG">NEG-QA</span>
+            <span class="api-tag">Both (Synthetic Proof)</span>
+            <span class="test-title">Negative QA Proof: Verify Detectors Catch Injected Structured &amp; PII Defects</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">494.8 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Both (Synthetic Proof)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">Ephemeral in-memory DuckDB databases with seeded PK/FK/price/timestamp/PII/XSS/UTF-8 defects</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">100% of injected defects caught -&gt; 12/12 defect assertions caught</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">494.8 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Deliberately injects duplicate PKs, orphan FKs, negative prices, reversed timestamps, fake SSN/card/email/phone PII, script tags, and U+FFFD bytes to verify every detector fires.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Eliminates false-green QA suites by proving every SQL and RE2 regex rule actively catches real data regressions.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li class="ok"><span class="chk">&#10004;</span><span>Structured detector caught injected PK dup (1), orphan FKs (2), negative price (1), and reversed timestamps (2)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Unstructured detector caught injected email (1), phone (1), SSN (1), card (1), script tag (1), and U+FFFD (1)</span></li><li class="ok"><span class="chk">&#10004;</span><span>Cross-field detector caught injected sent-before-received date (1) and invalid state code (1)</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>-- Ephemeral :memory: mutation test
+INSERT INTO orders VALUES (&#x27;ord_1&#x27;, &#x27;ghost_customer&#x27;, ...);
+INSERT INTO cfpb_complaints VALUES (&#x27;SYN-BAD-1&#x27;, ..., &#x27;SSN 123-45-6789 &lt;script&gt;alert(1)&lt;/script&gt;&#x27;);</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;structured_defects_caught&quot;: {
+    &quot;pk_caught&quot;: 1,
+    &quot;fk_caught&quot;: 2,
+    &quot;neg_price_caught&quot;: 1,
+    &quot;ts_caught&quot;: 3
+  },
+  &quot;unstructured_defects_caught&quot;: {
+    &quot;pii&quot;: {
+      &quot;email_pattern_matches&quot;: 1,
+      &quot;ssn_pattern_matches&quot;: 1,
+      &quot;phone_pattern_matches&quot;: 1,
+      &quot;card_pattern_matches&quot;: 1,
+      &quot;redaction_mask_records&quot;: 4
+    },
+    &quot;hygiene&quot;: {
+      &quot;utf8_replacement_chars&quot;: 1,
+      &quot;control_char_records&quot;: 0,
+      &quot;html_artifact_records&quot;: 1
+    },
+    &quot;cross&quot;: {
+      &quot;missing_json_product&quot;: 0,
+      &quot;sent_before_received&quot;: 1,
+      &quot;invalid_state_codes&quot;: 1
+    }
+  }
+}</pre></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="card footer">
+      <span>Generated locally with <strong>DuckDB (In-Process Serverless) + Python (pandas) + pytest</strong> &bull; Sources: CFPB (CC0 1.0) &amp; Olist (CC BY-NC-SA 4.0)</span>
+      <span class="num">Executive Dark Dashboard &bull; Zero Raw Data &bull; Print / PDF Ready</span>
     </footer>
   </div>
 
   <script>
-    const commonAxis = { axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#334155' } } };
-    echarts.init(document.getElementById('olistChart')).setOption({
-      tooltip: { trigger: 'axis' },
-      grid: { left: 130, right: 20, top: 15, bottom: 25 },
-      xAxis: Object.assign({ type: 'value', splitLine: { lineStyle: { color: '#1e293b' } } }, commonAxis),
-      yAxis: Object.assign({ type: 'category', data: ["customers", "orders", "order_items", "order_payments", "order_reviews", "products", "sellers", "geolocation", "category_translation"] }, commonAxis),
-      series: [{ type: 'bar', data: [99441, 99441, 112650, 103886, 99224, 32951, 3095, 1000163, 71], itemStyle: { color: '#38bdf8', borderRadius: [0, 4, 4, 0] } }]
+    function filterTests(filter, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.test-card').forEach(card => {
+        const dom = card.getAttribute('data-domain');
+        card.style.display = (filter === 'all' || dom === filter) ? 'block' : 'none';
+      });
+    }
+
+    const axisStyle = { axisLabel: { color: '#94a3b8', fontSize: 11 }, axisLine: { lineStyle: { color: '#334155' } } };
+    const splitStyle = { splitLine: { lineStyle: { color: 'rgba(51,65,85,.55)' } } };
+
+    const c1 = echarts.init(document.getElementById('olistChart'));
+    c1.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: 12, right: 28, top: 12, bottom: 16, containLabel: true },
+      xAxis: Object.assign({ type: 'value', axisLabel: { color: '#94a3b8', fontSize: 11, formatter: v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : (v >= 1000 ? (v/1000)+'k' : v) } }, splitStyle),
+      yAxis: Object.assign({ type: 'category', data: ["customers", "orders", "order_items", "order_payments", "order_reviews", "products", "sellers", "geolocation", "category_translation"] }, axisStyle),
+      series: [{ type: 'bar', data: [99441, 99441, 112650, 103886, 99224, 32951, 3095, 1000163, 71], itemStyle: { color: '#38bdf8', borderRadius: [0, 5, 5, 0] } }]
     });
-    echarts.init(document.getElementById('cfpbChart')).setOption({
-      tooltip: { trigger: 'axis' },
-      grid: { left: 200, right: 20, top: 15, bottom: 25 },
-      xAxis: Object.assign({ type: 'value', splitLine: { lineStyle: { color: '#1e293b' } } }, commonAxis),
-      yAxis: Object.assign({ type: 'category', data: ["Credit reporting or other personal...", "Credit reporting, credit repair se...", "Debt collection", "Checking or savings account", "Credit card", "Mortgage", "Student loan", "Vehicle loan or lease"] }, commonAxis),
-      series: [{ type: 'bar', data: [3258, 2290, 1077, 934, 760, 529, 254, 246], itemStyle: { color: '#22c55e', borderRadius: [0, 4, 4, 0] } }]
+
+    const c2 = echarts.init(document.getElementById('cfpbChart'));
+    c2.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: 26, right: 24, top: 12, bottom: 16, containLabel: true },
+      xAxis: Object.assign({ type: 'value' }, axisStyle, splitStyle),
+      yAxis: Object.assign({ type: 'category', data: ["Credit reporting or othe...", "Credit reporting, credit...", "Debt collection", "Checking or savings acco...", "Credit card", "Mortgage", "Student loan", "Vehicle loan or lease"] }, axisStyle),
+      series: [{ type: 'bar', data: [3258, 2290, 1077, 934, 760, 529, 254, 246], itemStyle: { color: '#2dd4bf', borderRadius: [0, 5, 5, 0] } }]
     });
-    echarts.init(document.getElementById('anomalyChart')).setOption({
-      tooltip: { trigger: 'axis' },
-      grid: { left: 50, right: 20, top: 20, bottom: 55 },
-      xAxis: Object.assign({ type: 'category', data: ["PK Dups", "FK Orphans", "Pay Mismatch", "TS Quirks", "Untranslated Cat", "Dup Narratives", "PII Regex Hits", "Text Hygiene", "Meta/Date Quirks"], axisLabel: { color: '#94a3b8', rotate: 20 } }, commonAxis),
-      yAxis: Object.assign({ type: 'value', splitLine: { lineStyle: { color: '#334155' } } }, commonAxis),
-      series: [{ type: 'bar', data: [0, 0, 261, 23, 2, 793, 1, 0, 3], itemStyle: { color: '#f59e0b', borderRadius: [4, 4, 0, 0] } }]
+
+    const c3 = echarts.init(document.getElementById('anomalyChart'));
+    c3.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: 16, right: 20, top: 24, bottom: 18, containLabel: true },
+      xAxis: { type: 'category', data: ["PK Dups", "FK Orphans", "Pay Mismatch", "TS Quirks", "Untranslated", "Dup Narratives", "PII Regex", "Text Hygiene", "State/Meta"], axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0, rotate: 16 }, axisLine: { lineStyle: { color: '#334155' } } },
+      yAxis: Object.assign({ type: 'value' }, axisStyle, splitStyle),
+      series: [{
+        type: 'bar',
+        barMaxWidth: 42,
+        label: { show: true, position: 'top', color: '#fbbf24', fontWeight: 700, fontSize: 11 },
+        data: [0, 0, 261, 23, 2, 793, 1, 0, 3],
+        itemStyle: { color: '#f59e0b', borderRadius: [5, 5, 0, 0] }
+      }]
     });
+
+    window.addEventListener('resize', () => { c1.resize(); c2.resize(); c3.resize(); });
   </script>
 </body>
 </html>

@@ -119,9 +119,9 @@
     .test-summary { padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; background:var(--surface); }
     .test-summary:hover { background:#243247; }
     .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-    .tc-id { font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
-    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
-    .api-tag { font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
+    .tc-id { display:inline-block; white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .method-pill { display:inline-block; white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .api-tag { display:inline-block; white-space:nowrap; font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
     .test-title { font-weight:700; font-size:.95rem; }
     .test-right { display:flex; align-items:center; gap:10px; }
     .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; white-space:nowrap; }
@@ -161,8 +161,9 @@
     .open-btn:hover { background:#a5b4fc; }
     .table-wrap { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; font-size:.84rem; }
-    th { text-align:left; padding:12px 16px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); }
-    td { padding:12px 16px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; }
+    th { text-align:left; padding:12px 14px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); white-space:nowrap; }
+    td { padding:12px 14px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; white-space:nowrap; }
+    td.tc-desc { white-space:normal; min-width:260px; line-height:1.45; }
     tr:last-child td { border-bottom:none; }
     .row-link { color:var(--blue-light); font-weight:700; text-decoration:none; white-space:nowrap; }
     .row-link:hover { text-decoration:underline; }
@@ -190,7 +191,7 @@
           <span><strong>Privacy Hygiene:</strong> 0 Raw Dataset Rows Embedded</span>
           <span><strong>Engine:</strong> DuckDB In-Process + Python + pytest</span>
         </div>
-        <span class="num">Generated: 2026-12-22 21:11:47 UTC</span>
+        <span class="num">Generated: 2026-12-22 21:27:04 UTC</span>
       </div>
     </header>
 
@@ -216,7 +217,7 @@
       </div>
       <div class="card kpi-card amber">
         <div class="kpi-top"><span class="kpi-label">Mutation Time</span><span class="kpi-icon">&#9201;</span></div>
-        <div class="kpi-value num">639.7 ms</div>
+        <div class="kpi-value num">305.9 ms</div>
         <div class="kpi-foot"><span class="mini-pill">In-Memory</span><span class="kpi-hint">Isolated</span></div>
       </div></section>
 
@@ -244,7 +245,7 @@
               <span>Structured Defect Proof</span>
             </div>
             <div class="bar-track"><div class="bar-fill amber" style="width:100.0%;"></div></div>
-            <div class="bar-val num">319.9 ms</div>
+            <div class="bar-val num">152.9 ms</div>
           </div>
           <div class="bar-row">
             <div class="bar-label" title="S03-TC02: Negative QA Proof — Unstructured PII Leakage, XSS Script, UTF-8 &amp; Cross-Field Detection">
@@ -252,7 +253,7 @@
               <span>Unstructured PII/XSS Proof</span>
             </div>
             <div class="bar-track"><div class="bar-fill amber" style="width:100.0%;"></div></div>
-            <div class="bar-val num">319.9 ms</div>
+            <div class="bar-val num">152.9 ms</div>
           </div></div>
       </div>
     </section>
@@ -280,7 +281,7 @@
             <span class="test-title">Negative QA Proof — Relational PK/FK, Negative Price &amp; Timestamp Defect Detection</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">319.9 ms</span>
+            <span class="dur-pill num">152.9 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -290,7 +291,7 @@
             <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Synthetic Proof)</div></div>
             <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">Ephemeral :memory: DuckDB seeded with duplicate PK, orphan FKs, negative price &amp; inverted dates</div></div>
             <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">Catch 100% injected SQL defects -&gt; PK:1, FK:2, Price:1, TS:3</div></div>
-            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">319.9 ms</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">152.9 ms</div></div>
           </div>
           <div class="callout-grid">
             <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Deliberately corrupts a clean in-memory Olist fixture with duplicate order_id, ghost customer/order FKs, negative prices, and reversed delivery timestamps to prove SQL detectors catch every defect.</div></div>
@@ -319,7 +320,7 @@ INSERT INTO order_items VALUES (&#x27;ord_999&#x27;, 1, &#x27;prod_1&#x27;, &#x2
             <span class="test-title">Negative QA Proof — Unstructured PII Leakage, XSS Script, UTF-8 &amp; Cross-Field Detection</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">319.9 ms</span>
+            <span class="dur-pill num">152.9 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -329,7 +330,7 @@ INSERT INTO order_items VALUES (&#x27;ord_999&#x27;, 1, &#x27;prod_1&#x27;, &#x2
             <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (Synthetic Proof)</div></div>
             <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">Ephemeral :memory: DuckDB seeded with fake SSN/Card/Email/Phone, &lt;script&gt;, U+FFFD &amp; bad state/date</div></div>
             <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">Catch 100% injected text/PII defects -&gt; 8/8 compliance detectors triggered</div></div>
-            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">319.9 ms</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">152.9 ms</div></div>
           </div>
           <div class="callout-grid">
             <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Injects synthetic unredacted SSN, credit card, email, phone, raw &lt;script&gt; tag, U+FFFD replacement byte, invalid state code, and inverted sent date to verify RE2 &amp; cross-field scanners fire.</div></div>

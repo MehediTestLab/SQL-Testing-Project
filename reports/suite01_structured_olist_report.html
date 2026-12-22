@@ -119,9 +119,9 @@
     .test-summary { padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; background:var(--surface); }
     .test-summary:hover { background:#243247; }
     .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-    .tc-id { font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
-    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
-    .api-tag { font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
+    .tc-id { display:inline-block; white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .method-pill { display:inline-block; white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .api-tag { display:inline-block; white-space:nowrap; font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
     .test-title { font-weight:700; font-size:.95rem; }
     .test-right { display:flex; align-items:center; gap:10px; }
     .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; white-space:nowrap; }
@@ -161,8 +161,9 @@
     .open-btn:hover { background:#a5b4fc; }
     .table-wrap { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; font-size:.84rem; }
-    th { text-align:left; padding:12px 16px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); }
-    td { padding:12px 16px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; }
+    th { text-align:left; padding:12px 14px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); white-space:nowrap; }
+    td { padding:12px 14px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; white-space:nowrap; }
+    td.tc-desc { white-space:normal; min-width:260px; line-height:1.45; }
     tr:last-child td { border-bottom:none; }
     .row-link { color:var(--blue-light); font-weight:700; text-decoration:none; white-space:nowrap; }
     .row-link:hover { text-decoration:underline; }
@@ -190,7 +191,7 @@
           <span><strong>Privacy Hygiene:</strong> 0 Raw Dataset Rows Embedded</span>
           <span><strong>Engine:</strong> DuckDB In-Process + Python + pytest</span>
         </div>
-        <span class="num">Generated: 2026-12-22 21:11:47 UTC</span>
+        <span class="num">Generated: 2026-12-22 21:27:04 UTC</span>
       </div>
     </header>
 
@@ -207,7 +208,7 @@
       <div class="card kpi-card indigo">
         <div class="kpi-top"><span class="kpi-label">Total Rows</span><span class="kpi-icon">&#128451;</span></div>
         <div class="kpi-value num">1,550,922</div>
-        <div class="kpi-foot"><span class="mini-pill">9 Olist Tables</span><span class="kpi-hint">Load 3282.1ms</span></div>
+        <div class="kpi-foot"><span class="mini-pill">9 Olist Tables</span><span class="kpi-hint">Load 1289.3ms</span></div>
       </div>
       <div class="card kpi-card teal">
         <div class="kpi-top"><span class="kpi-label">Recon Match</span><span class="kpi-icon">&#9889;</span></div>
@@ -243,40 +244,40 @@
               <span class="bar-tc">S01-TC01</span>
               <span>PK Uniqueness (7 Tables)</span>
             </div>
-            <div class="bar-track"><div class="bar-fill " style="width:100.0%;"></div></div>
-            <div class="bar-val num">359.2 ms</div>
+            <div class="bar-track"><div class="bar-fill " style="width:75.9%;"></div></div>
+            <div class="bar-val num">107.4 ms</div>
           </div>
           <div class="bar-row">
             <div class="bar-label" title="S01-TC02: Verify Foreign Key Referential Integrity Across 6 Multi-Table Joins">
               <span class="bar-tc">S01-TC02</span>
               <span>FK Referential Integrity</span>
             </div>
-            <div class="bar-track"><div class="bar-fill " style="width:79.5%;"></div></div>
-            <div class="bar-val num">285.5 ms</div>
+            <div class="bar-track"><div class="bar-fill " style="width:100.0%;"></div></div>
+            <div class="bar-val num">141.5 ms</div>
           </div>
           <div class="bar-row">
             <div class="bar-label" title="S01-TC03: Validate Non-Negative Item Prices, Freight Values &amp; Review Score Domain">
               <span class="bar-tc">S01-TC03</span>
               <span>Price &amp; Review Bounds</span>
             </div>
-            <div class="bar-track"><div class="bar-fill " style="width:11.9%;"></div></div>
-            <div class="bar-val num">42.8 ms</div>
+            <div class="bar-track"><div class="bar-fill " style="width:6.0%;"></div></div>
+            <div class="bar-val num">6.5 ms</div>
           </div>
           <div class="bar-row">
             <div class="bar-label" title="S01-TC04: Reconcile Order Item Totals (Price + Freight) Against Order Payments">
               <span class="bar-tc">S01-TC04</span>
               <span>Payment Reconciliation</span>
             </div>
-            <div class="bar-track"><div class="bar-fill " style="width:32.7%;"></div></div>
-            <div class="bar-val num">117.3 ms</div>
+            <div class="bar-track"><div class="bar-fill " style="width:53.3%;"></div></div>
+            <div class="bar-val num">75.4 ms</div>
           </div>
           <div class="bar-row">
             <div class="bar-label" title="S01-TC05: Audit Order Lifecycle Timestamp Chronology &amp; Category Translation Coverage">
               <span class="bar-tc">S01-TC05</span>
               <span>Timestamp &amp; Category Audit</span>
             </div>
-            <div class="bar-track"><div class="bar-fill " style="width:22.3%;"></div></div>
-            <div class="bar-val num">80.0 ms</div>
+            <div class="bar-track"><div class="bar-fill " style="width:26.3%;"></div></div>
+            <div class="bar-val num">37.2 ms</div>
           </div></div>
       </div>
     </section>
@@ -304,7 +305,7 @@
             <span class="test-title">Verify Primary Key Uniqueness Across All Core Relational Tables</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">359.2 ms</span>
+            <span class="dur-pill num">107.4 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -314,7 +315,7 @@
             <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
             <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">7 Olist tables (customers, orders, order_items, order_payments, products, sellers, category_translation)</div></div>
             <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 duplicates -&gt; 0 duplicates</div></div>
-            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">359.2 ms</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">107.4 ms</div></div>
           </div>
           <div class="callout-grid">
             <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Groups every primary key and composite key (e.g., order_id + order_item_id) using DuckDB SQL HAVING COUNT(*) &gt; 1 to confirm strict entity uniqueness.</div></div>
@@ -346,7 +347,7 @@
             <span class="test-title">Verify Foreign Key Referential Integrity Across 6 Multi-Table Joins</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">285.5 ms</span>
+            <span class="dur-pill num">141.5 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -356,7 +357,7 @@
             <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
             <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">6 parent-child relationships (orders-&gt;customers, items-&gt;orders/products/sellers, payments/reviews-&gt;orders)</div></div>
             <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 orphan keys -&gt; 0 orphan keys</div></div>
-            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">285.5 ms</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">141.5 ms</div></div>
           </div>
           <div class="callout-grid">
             <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Executes LEFT JOIN anti-join queries across all 6 relational links to detect child records referencing missing parent IDs.</div></div>
@@ -384,7 +385,7 @@ WHERE c.order_id IS NOT NULL AND p.order_id IS NULL;</pre></div>
             <span class="test-title">Validate Non-Negative Item Prices, Freight Values &amp; Review Score Domain</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">42.8 ms</span>
+            <span class="dur-pill num">6.5 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -394,7 +395,7 @@ WHERE c.order_id IS NOT NULL AND p.order_id IS NULL;</pre></div>
             <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
             <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">order_items (price, freight_value) &amp; order_reviews (review_score)</div></div>
             <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 domain violations -&gt; 0 violations</div></div>
-            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">42.8 ms</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">6.5 ms</div></div>
           </div>
           <div class="callout-grid">
             <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Audits every line item for price &lt;= 0 or freight_value &lt; 0, and verifies all review scores remain strictly within the 1 to 5 rating scale.</div></div>
@@ -421,7 +422,7 @@ SELECT COUNT(*) FROM order_reviews WHERE review_score IS NULL OR review_score NO
             <span class="test-title">Reconcile Order Item Totals (Price + Freight) Against Order Payments</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">117.3 ms</span>
+            <span class="dur-pill num">75.4 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -431,7 +432,7 @@ SELECT COUNT(*) FROM order_reviews WHERE review_score IS NULL OR review_score NO
             <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
             <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">CTE Join: SUM(order_items.price + freight_value) vs SUM(order_payments.payment_value)</div></div>
             <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">&lt;1.0% mismatch threshold -&gt; 261 / 98,666 (0.26%)</div></div>
-            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">117.3 ms</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">75.4 ms</div></div>
           </div>
           <div class="callout-grid">
             <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Aggregates multi-item baskets and multi-installment/voucher payments per order_id using CTEs and flags orders whose paid total diverges by &gt; $0.05.</div></div>
@@ -467,7 +468,7 @@ FROM item_totals i LEFT JOIN pay_totals p ON i.order_id = p.order_id;</pre></div
             <span class="test-title">Audit Order Lifecycle Timestamp Chronology &amp; Category Translation Coverage</span>
           </div>
           <div class="test-right">
-            <span class="dur-pill num">80.0 ms</span>
+            <span class="dur-pill num">37.2 ms</span>
             <span class="status-pill passed">PASSED</span>
             <span class="chevron no-print">&#9660;</span>
           </div>
@@ -477,7 +478,7 @@ FROM item_totals i LEFT JOIN pay_totals p ON i.order_id = p.order_id;</pre></div
             <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Olist)</div></div>
             <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">orders (purchase/approved/carrier/delivered timestamps) &amp; products -&gt; category_translation</div></div>
             <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 purchase inversions &amp; &lt;=5 untranslated -&gt; 23 TS quirks, 2 untranslated</div></div>
-            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">80.0 ms</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">37.2 ms</div></div>
           </div>
           <div class="callout-grid">
             <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Verifies chronological ordering of purchase -&gt; approval -&gt; carrier handoff -&gt; customer delivery, plus lookup completeness against English category translations.</div></div>

@@ -119,9 +119,9 @@
     .test-summary { padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; background:var(--surface); }
     .test-summary:hover { background:#243247; }
     .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-    .tc-id { font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
-    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
-    .api-tag { font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
+    .tc-id { display:inline-block; white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .method-pill { display:inline-block; white-space:nowrap; font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .api-tag { display:inline-block; white-space:nowrap; font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
     .test-title { font-weight:700; font-size:.95rem; }
     .test-right { display:flex; align-items:center; gap:10px; }
     .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; white-space:nowrap; }
@@ -161,8 +161,9 @@
     .open-btn:hover { background:#a5b4fc; }
     .table-wrap { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; font-size:.84rem; }
-    th { text-align:left; padding:12px 16px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); }
-    td { padding:12px 16px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; }
+    th { text-align:left; padding:12px 14px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); white-space:nowrap; }
+    td { padding:12px 14px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; white-space:nowrap; }
+    td.tc-desc { white-space:normal; min-width:260px; line-height:1.45; }
     tr:last-child td { border-bottom:none; }
     .row-link { color:var(--blue-light); font-weight:700; text-decoration:none; white-space:nowrap; }
     .row-link:hover { text-decoration:underline; }
@@ -191,7 +192,7 @@
           <span><strong>Numbering Standard:</strong> Suite-Scoped Unique IDs (S0X-TCXX) &mdash; Expandable</span>
           <span><strong>Privacy Hygiene:</strong> 0 Raw Dataset Rows Embedded</span>
         </div>
-        <span class="num">Generated: 2026-12-22 21:11:47 UTC</span>
+        <span class="num">Generated: 2026-12-22 21:27:04 UTC</span>
       </div>
     </header>
 
@@ -279,8 +280,8 @@
           <td><span class="tc-id">S01-TC01</span></td>
           <td><span class="api-tag">Suite 01</span></td>
           <td><span class="method-pill">SQL</span></td>
-          <td><strong>Verify Primary Key Uniqueness Across All Core Relational Tables</strong></td>
-          <td class="num">359.2 ms</td>
+          <td class="tc-desc"><strong>Verify Primary Key Uniqueness Across All Core Relational Tables</strong></td>
+          <td class="num">107.4 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite01_structured_olist_report.html">View Report &rarr;</a></td>
         </tr>
@@ -288,8 +289,8 @@
           <td><span class="tc-id">S01-TC02</span></td>
           <td><span class="api-tag">Suite 01</span></td>
           <td><span class="method-pill">JOIN</span></td>
-          <td><strong>Verify Foreign Key Referential Integrity Across 6 Multi-Table Joins</strong></td>
-          <td class="num">285.5 ms</td>
+          <td class="tc-desc"><strong>Verify Foreign Key Referential Integrity Across 6 Multi-Table Joins</strong></td>
+          <td class="num">141.5 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite01_structured_olist_report.html">View Report &rarr;</a></td>
         </tr>
@@ -297,8 +298,8 @@
           <td><span class="tc-id">S01-TC03</span></td>
           <td><span class="api-tag">Suite 01</span></td>
           <td><span class="method-pill">SQL</span></td>
-          <td><strong>Validate Non-Negative Item Prices, Freight Values &amp; Review Score Domain</strong></td>
-          <td class="num">42.8 ms</td>
+          <td class="tc-desc"><strong>Validate Non-Negative Item Prices, Freight Values &amp; Review Score Domain</strong></td>
+          <td class="num">6.5 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite01_structured_olist_report.html">View Report &rarr;</a></td>
         </tr>
@@ -306,8 +307,8 @@
           <td><span class="tc-id">S01-TC04</span></td>
           <td><span class="api-tag">Suite 01</span></td>
           <td><span class="method-pill">RECON</span></td>
-          <td><strong>Reconcile Order Item Totals (Price + Freight) Against Order Payments</strong></td>
-          <td class="num">117.3 ms</td>
+          <td class="tc-desc"><strong>Reconcile Order Item Totals (Price + Freight) Against Order Payments</strong></td>
+          <td class="num">75.4 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite01_structured_olist_report.html">View Report &rarr;</a></td>
         </tr>
@@ -315,8 +316,8 @@
           <td><span class="tc-id">S01-TC05</span></td>
           <td><span class="api-tag">Suite 01</span></td>
           <td><span class="method-pill">SQL</span></td>
-          <td><strong>Audit Order Lifecycle Timestamp Chronology &amp; Category Translation Coverage</strong></td>
-          <td class="num">80.0 ms</td>
+          <td class="tc-desc"><strong>Audit Order Lifecycle Timestamp Chronology &amp; Category Translation Coverage</strong></td>
+          <td class="num">37.2 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite01_structured_olist_report.html">View Report &rarr;</a></td>
         </tr>
@@ -324,8 +325,8 @@
           <td><span class="tc-id">S02-TC01</span></td>
           <td><span class="api-tag">Suite 02</span></td>
           <td><span class="method-pill">HASH</span></td>
-          <td><strong>Audit Unstructured CFPB Completeness &amp; SHA-256 Duplicate Narratives</strong></td>
-          <td class="num">1945.2 ms</td>
+          <td class="tc-desc"><strong>Audit Unstructured CFPB Completeness &amp; SHA-256 Duplicate Narratives</strong></td>
+          <td class="num">1323.2 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite02_unstructured_cfpb_report.html">View Report &rarr;</a></td>
         </tr>
@@ -333,8 +334,8 @@
           <td><span class="tc-id">S02-TC02</span></td>
           <td><span class="api-tag">Suite 02</span></td>
           <td><span class="method-pill">REGEX</span></td>
-          <td><strong>Verify UTF-8 Encoding Integrity, Control Bytes &amp; Raw HTML Exclusion</strong></td>
-          <td class="num">155.9 ms</td>
+          <td class="tc-desc"><strong>Verify UTF-8 Encoding Integrity, Control Bytes &amp; Raw HTML Exclusion</strong></td>
+          <td class="num">157.3 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite02_unstructured_cfpb_report.html">View Report &rarr;</a></td>
         </tr>
@@ -342,8 +343,8 @@
           <td><span class="tc-id">S02-TC03</span></td>
           <td><span class="api-tag">Suite 02</span></td>
           <td><span class="method-pill">REGEX</span></td>
-          <td><strong>Scan Unstructured Narratives for Unredacted PII Patterns (Compliance QA)</strong></td>
-          <td class="num">445.0 ms</td>
+          <td class="tc-desc"><strong>Scan Unstructured Narratives for Unredacted PII Patterns (Compliance QA)</strong></td>
+          <td class="num">363.5 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite02_unstructured_cfpb_report.html">View Report &rarr;</a></td>
         </tr>
@@ -351,8 +352,8 @@
           <td><span class="tc-id">S02-TC04</span></td>
           <td><span class="api-tag">Suite 02</span></td>
           <td><span class="method-pill">FTS</span></td>
-          <td><strong>Validate Serverless BM25 Full-Text Search &amp; Semi-Structured JSON Metadata</strong></td>
-          <td class="num">515.7 ms</td>
+          <td class="tc-desc"><strong>Validate Serverless BM25 Full-Text Search &amp; Semi-Structured JSON Metadata</strong></td>
+          <td class="num">449.2 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite02_unstructured_cfpb_report.html">View Report &rarr;</a></td>
         </tr>
@@ -360,8 +361,8 @@
           <td><span class="tc-id">S03-TC01</span></td>
           <td><span class="api-tag">Suite 03</span></td>
           <td><span class="method-pill">NEG-SQL</span></td>
-          <td><strong>Negative QA Proof — Relational PK/FK, Negative Price &amp; Timestamp Defect Detection</strong></td>
-          <td class="num">319.9 ms</td>
+          <td class="tc-desc"><strong>Negative QA Proof — Relational PK/FK, Negative Price &amp; Timestamp Defect Detection</strong></td>
+          <td class="num">152.9 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite03_negative_defect_proof_report.html">View Report &rarr;</a></td>
         </tr>
@@ -369,8 +370,8 @@
           <td><span class="tc-id">S03-TC02</span></td>
           <td><span class="api-tag">Suite 03</span></td>
           <td><span class="method-pill">NEG-PII</span></td>
-          <td><strong>Negative QA Proof — Unstructured PII Leakage, XSS Script, UTF-8 &amp; Cross-Field Detection</strong></td>
-          <td class="num">319.9 ms</td>
+          <td class="tc-desc"><strong>Negative QA Proof — Unstructured PII Leakage, XSS Script, UTF-8 &amp; Cross-Field Detection</strong></td>
+          <td class="num">152.9 ms</td>
           <td><span class="status-pill passed">PASSED</span></td>
           <td><a class="row-link" href="suite03_negative_defect_proof_report.html">View Report &rarr;</a></td>
         </tr></tbody>
@@ -401,7 +402,7 @@
         { type: 'value', name: 'TCs', nameGap: 14, min: 0, max: 6, nameTextStyle: { color: '#34d399' }, axisLabel: { color: '#34d399', fontSize: 11 }, axisLine: { lineStyle: { color: '#334155' } }, splitLine: { show: false } }
       ],
       series: [
-        { name: 'DuckDB Query Time (ms)', type: 'bar', yAxisIndex: 0, barMaxWidth: 52, data: [884.8, 3061.8, 639.8], itemStyle: { color: '#38bdf8', borderRadius: [5, 5, 0, 0] } },
+        { name: 'DuckDB Query Time (ms)', type: 'bar', yAxisIndex: 0, barMaxWidth: 52, data: [368.0, 2293.2, 305.8], itemStyle: { color: '#38bdf8', borderRadius: [5, 5, 0, 0] } },
         { name: 'Unique TCs', type: 'line', yAxisIndex: 1, data: [5, 4, 2], lineStyle: { color: '#10b981', width: 2.6 }, itemStyle: { color: '#10b981' } }
       ]
     });

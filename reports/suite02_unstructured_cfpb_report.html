@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cellipse cx='16' cy='10' rx='9' ry='3.5' fill='none' stroke='%2338bdf8' stroke-width='2.2'/%3E%3Cpath d='M7 10v12c0 2 4 3.5 9 3.5s9-1.5 9-3.5V10' fill='none' stroke='%232dd4bf' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <title>Suite 02: Unstructured Text, PII &amp; BM25 Search QA (CFPB) — DuckDB SQL QA</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg:#0f172a; --surface:#1e293b; --surface-soft:#162033; --surface-deep:#0b1220; --border:#334155;
+      --text:#f1f5f9; --text-secondary:#cbd5e1; --muted:#94a3b8;
+      --emerald:#10b981; --emerald-light:#34d399; --emerald-bg:rgba(16,185,129,.14); --emerald-border:rgba(16,185,129,.35);
+      --rose:#f43f5e; --rose-light:#fb7185; --rose-bg:rgba(244,63,94,.14); --rose-border:rgba(244,63,94,.35);
+      --blue:#38bdf8; --blue-light:#7dd3fc; --blue-bg:rgba(56,189,248,.14); --blue-border:rgba(56,189,248,.35);
+      --indigo:#818cf8; --indigo-light:#a5b4fc; --indigo-bg:rgba(129,140,248,.14); --indigo-border:rgba(129,140,248,.35);
+      --teal:#2dd4bf; --teal-light:#5eead4; --teal-bg:rgba(45,212,191,.14); --teal-border:rgba(45,212,191,.35);
+      --amber:#f59e0b; --amber-light:#fbbf24; --amber-bg:rgba(245,158,11,.14); --amber-border:rgba(245,158,11,.35);
+      --violet:#a78bfa; --violet-bg:rgba(167,139,250,.14); --violet-border:rgba(167,139,250,.35);
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.55;
+      padding:28px 20px 64px; min-height:100vh; -webkit-font-smoothing:antialiased;
+    }
+    .num { font-variant-numeric:tabular-nums; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.8rem; }
+    .container { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:0 4px 20px rgba(2,6,23,.32); }
+    .header-card { overflow:hidden; }
+    .header-banner {
+      background:linear-gradient(135deg,#0b1120 0%,#1e1b4b 52%,#0f172a 100%);
+      color:#fff; padding:26px 30px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:16px;
+    }
+    .header-pill {
+      display:inline-flex; align-items:center; gap:7px; padding:4px 12px; border-radius:999px;
+      font-size:.75rem; font-weight:600; background:rgba(16,185,129,.14);
+      border:1px solid rgba(16,185,129,.35); color:#6ee7b7; margin-bottom:10px;
+    }
+    .header-banner h1 { font-size:1.65rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
+    .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
+    .header-sub strong { color:#fff; font-weight:600; }
+    .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nav-btn {
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }
+    .nav-btn:hover { background:rgba(129,140,248,.32); }
+    .print-btn {
+      display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
+      background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700; cursor:pointer;
+    }
+    .print-btn:hover { background:#e0f2fe; }
+    .meta-strip {
+      background:var(--surface-soft); border-top:1px solid var(--border); padding:11px 30px;
+      display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:.78rem; color:var(--text-secondary);
+    }
+    .meta-strip-left { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; background:#10b981; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px; }
+    @media (max-width:1024px) { .kpi-grid { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); } }
+    .kpi-card { padding:18px 20px; border-top:4px solid var(--blue); display:flex; flex-direction:column; justify-content:space-between; gap:12px; }
+    .kpi-card.emerald { border-top-color:var(--emerald); }
+    .kpi-card.indigo { border-top-color:var(--indigo); }
+    .kpi-card.teal { border-top-color:var(--teal); }
+    .kpi-card.amber { border-top-color:var(--amber); }
+    .kpi-top { display:flex; justify-content:space-between; align-items:center; }
+    .kpi-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+    .kpi-icon { width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--blue-bg); color:var(--blue-light); font-size:.95rem; }
+    .kpi-card.emerald .kpi-icon { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .kpi-icon { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .kpi-icon { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .kpi-icon { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-value { font-size:1.78rem; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
+    .kpi-card.emerald .kpi-value { color:var(--emerald-light); }
+    .kpi-card.teal .kpi-value { color:var(--teal-light); }
+    .kpi-card.amber .kpi-value { color:var(--amber-light); }
+    .kpi-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+    .mini-pill { padding:2px 9px; border-radius:999px; font-size:.7rem; font-weight:700; background:var(--blue-bg); color:var(--blue-light); }
+    .kpi-card.emerald .mini-pill { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .mini-pill { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .mini-pill { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .mini-pill { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-hint { font-size:.72rem; color:var(--muted); }
+    .charts-grid { display:grid; grid-template-columns:340px 1fr; gap:18px; }
+    @media (max-width:880px) { .charts-grid { grid-template-columns:1fr; } }
+    .echarts-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    @media (max-width:920px) { .echarts-grid { grid-template-columns:1fr; } }
+    .panel { padding:22px 24px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:16px; }
+    .panel h2 { font-size:1.02rem; font-weight:700; }
+    .panel-sub { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .tag-pill { padding:4px 10px; border-radius:999px; font-size:.72rem; font-weight:700; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); white-space:nowrap; }
+    .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px; }
+    .legend { display:flex; gap:16px; font-size:.82rem; font-weight:600; color:var(--text-secondary); }
+    .legend-item { display:inline-flex; align-items:center; gap:7px; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .bar-list { display:flex; flex-direction:column; gap:11px; padding-top:2px; }
+    .bar-row { display:grid; grid-template-columns:260px 1fr 82px; align-items:center; gap:12px; font-size:.82rem; }
+    @media (max-width:640px) { .bar-row { grid-template-columns:1fr; gap:5px; } }
+    .bar-label { display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; color:var(--text-secondary); }
+    .bar-tc { font-size:.69rem; font-weight:700; padding:2px 7px; border-radius:6px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .bar-track { background:var(--surface-deep); border-radius:999px; height:13px; overflow:hidden; border:1px solid var(--border); }
+    .bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#38bdf8,#818cf8); }
+    .bar-fill.teal { background:linear-gradient(90deg,#2dd4bf,#10b981); }
+    .bar-fill.amber { background:linear-gradient(90deg,#f59e0b,#a78bfa); }
+    .bar-val { text-align:right; color:var(--text-secondary); font-weight:700; font-size:.8rem; }
+    .chart-box { height:300px; width:100%; }
+    .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+    .toolbar h2 { font-size:1.15rem; font-weight:800; }
+    .filter-group { display:flex; flex-wrap:wrap; gap:8px; }
+    .filter-btn { background:var(--surface); color:var(--text-secondary); border:1px solid var(--border); padding:7px 14px; border-radius:999px; font-size:.8rem; font-weight:600; cursor:pointer; }
+    .filter-btn.active { background:var(--indigo); color:#0f172a; border-color:var(--indigo); font-weight:700; }
+    .test-list { display:flex; flex-direction:column; gap:14px; }
+    .test-card { border-left:5px solid var(--emerald); overflow:hidden; }
+    .test-card.failed { border-left-color:var(--rose); }
+    .test-summary { padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; background:var(--surface); }
+    .test-summary:hover { background:#243247; }
+    .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .tc-id { font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .api-tag { font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
+    .test-title { font-weight:700; font-size:.95rem; }
+    .test-right { display:flex; align-items:center; gap:10px; }
+    .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; white-space:nowrap; }
+    .status-pill.passed { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .status-pill.failed { background:var(--rose-bg); color:var(--rose-light); border:1px solid var(--rose-border); }
+    .dur-pill { font-size:.78rem; font-weight:700; color:var(--text-secondary); background:var(--surface-deep); border:1px solid var(--border); padding:4px 10px; border-radius:999px; }
+    .chevron { color:var(--muted); font-size:.82rem; transition:transform .2s; }
+    .test-card.open .chevron { transform:rotate(180deg); }
+    .test-details { display:none; padding:18px 22px 22px; border-top:1px solid var(--border); background:var(--surface-soft); }
+    .test-card.open .test-details { display:block; }
+    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:14px; }
+    .info-box { background:var(--surface-deep); border:1px solid var(--border); border-radius:12px; padding:11px 14px; }
+    .info-box .lbl { font-size:.7rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+    .info-box .val { font-size:.85rem; font-weight:600; word-break:break-word; }
+    .callout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin-bottom:14px; }
+    .callout { border-radius:12px; padding:12px 15px; font-size:.84rem; line-height:1.5; }
+    .callout.blue { background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.28); color:#bae6fd; }
+    .callout.teal { background:rgba(45,212,191,.10); border:1px solid rgba(45,212,191,.28); color:#ccfbf1; }
+    .callout-title { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; opacity:.92; }
+    .assertions-title { font-size:.74rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:8px; }
+    .assertions { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; margin-bottom:16px; }
+    .assertions li { font-size:.82rem; font-weight:500; padding:8px 12px; border-radius:10px; background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.26); display:flex; align-items:center; gap:8px; color:var(--text-secondary); }
+    .assertions li .chk { color:var(--emerald-light); font-weight:800; }
+    .code-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+    .code-lbl { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:6px; }
+    pre { background:#090f1d; border:1px solid var(--border); border-radius:12px; padding:13px 15px; overflow-x:auto; font-size:.77rem; color:#e2e8f0; max-height:260px; overflow-y:auto; line-height:1.5; }
+    .suite-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; }
+    .suite-card { padding:22px 24px; border-left:5px solid var(--indigo); display:flex; flex-direction:column; gap:14px; }
+    .suite-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .suite-badge { display:inline-block; font-size:.72rem; font-weight:800; padding:2px 10px; border-radius:999px; border:1px solid var(--indigo); margin-bottom:6px; text-transform:uppercase; }
+    .suite-card h3 { font-size:1.05rem; font-weight:800; }
+    .suite-target { color:var(--muted); margin-top:4px; }
+    .tc-chip-row { display:flex; flex-wrap:wrap; gap:7px; }
+    .tc-chip { padding:3px 9px; border-radius:7px; background:var(--surface-deep); border:1px solid var(--border); color:var(--indigo-light); font-weight:700; font-size:.74rem; }
+    .suite-metrics { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:10px 14px; border-radius:10px; background:var(--surface-soft); border:1px solid var(--border); font-size:.8rem; color:var(--text-secondary); }
+    .open-btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:10px; background:var(--indigo); color:#0f172a; font-weight:800; font-size:.82rem; text-decoration:none; }
+    .open-btn:hover { background:#a5b4fc; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.84rem; }
+    th { text-align:left; padding:12px 16px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); }
+    td { padding:12px 16px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    .row-link { color:var(--blue-light); font-weight:700; text-decoration:none; white-space:nowrap; }
+    .row-link:hover { text-decoration:underline; }
+    .footer { padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:.78rem; color:var(--muted); background:var(--surface-soft); }
+    @media print { .no-print { display:none !important; } .test-details { display:block !important; } body { background:#0f172a !important; color:#f1f5f9 !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; } }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="card header-card">
+      <div class="header-banner">
+        <div>
+          <div class="header-pill"><span>SUITE 02</span><span>&middot;</span><span>&#10004; 4/4 Unique Checks Passing</span><span>&middot;</span><span>DuckDB Serverless SQL</span></div>
+          <h1>Suite 02: Unstructured Text, PII &amp; BM25 Search QA (CFPB)</h1>
+          <div class="header-sub"><span>Dataset: <strong>Real US Federal CFPB Archive Dataset (Local, Gitignored)</strong></span><span>Narratives: <strong>10,000</strong></span><span>Unique TCs: <strong>S02-TC01 -&gt; S02-TC04</strong></span></div>
+        </div>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
+      </div>
+      <div class="meta-strip">
+        <div class="meta-strip-left">
+          <span><span class="status-dot"></span><strong>Suite Status:</strong> 4 of 4 Passed</span>
+          <span><strong>Privacy Hygiene:</strong> 0 Raw Dataset Rows Embedded</span>
+          <span><strong>Engine:</strong> DuckDB In-Process + Python + pytest</span>
+        </div>
+        <span class="num">Generated: 2026-12-22 21:11:47 UTC</span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">      <div class="card kpi-card ">
+        <div class="kpi-top"><span class="kpi-label">Suite 02 Cases</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">4</div>
+        <div class="kpi-foot"><span class="mini-pill">S02-TC01..04</span><span class="kpi-hint">NLP + PII + FTS</span></div>
+      </div>
+      <div class="card kpi-card emerald">
+        <div class="kpi-top"><span class="kpi-label">Pass Rate</span><span class="kpi-icon">&#10004;</span></div>
+        <div class="kpi-value num">100%</div>
+        <div class="kpi-foot"><span class="mini-pill">4/4 Passed</span><span class="kpi-hint">0 SSN/Card leaks</span></div>
+      </div>
+      <div class="card kpi-card indigo">
+        <div class="kpi-top"><span class="kpi-label">Narratives</span><span class="kpi-icon">&#128196;</span></div>
+        <div class="kpi-value num">10,000</div>
+        <div class="kpi-foot"><span class="mini-pill">Avg 1194.4 chars</span><span class="kpi-hint">CFPB Archive</span></div>
+      </div>
+      <div class="card kpi-card teal">
+        <div class="kpi-top"><span class="kpi-label">BM25 Search</span><span class="kpi-icon">&#128269;</span></div>
+        <div class="kpi-value num">7,364</div>
+        <div class="kpi-foot"><span class="mini-pill">credit report hits</span><span class="kpi-hint">0 false hits</span></div>
+      </div>
+      <div class="card kpi-card amber">
+        <div class="kpi-top"><span class="kpi-label">Anomalies Logged</span><span class="kpi-icon">&#9888;</span></div>
+        <div class="kpi-value num">797</div>
+        <div class="kpi-foot"><span class="mini-pill">Dup/Meta/Email</span><span class="kpi-hint">Documented</span></div>
+      </div></section>
+
+    <section class="charts-grid">
+      <div class="card panel">
+        <div class="panel-head"><div><h2>Pass / Fail Distribution</h2><div class="panel-sub">Suite 02 verification health</div></div><span class="tag-pill">100%</span></div>
+        <div class="donut-wrap">
+          <svg width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
+            <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
+            <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">4/4 PASSED</text>
+          </svg>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (4)</span>
+            <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
+          </div>
+        </div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head"><div><h2>DuckDB Query Latency (S02-TC01 &rarr; S02-TC04)</h2><div class="panel-sub">Serverless in-process execution time per unique test case</div></div><span class="tag-pill">Zero Duplication</span></div>
+        <div class="bar-list">          <div class="bar-row">
+            <div class="bar-label" title="S02-TC01: Audit Unstructured CFPB Completeness &amp; SHA-256 Duplicate Narratives">
+              <span class="bar-tc">S02-TC01</span>
+              <span>Narrative &amp; Hash Audit</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill teal" style="width:100.0%;"></div></div>
+            <div class="bar-val num">1945.2 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="S02-TC02: Verify UTF-8 Encoding Integrity, Control Bytes &amp; Raw HTML Exclusion">
+              <span class="bar-tc">S02-TC02</span>
+              <span>UTF-8 &amp; Text Hygiene</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill teal" style="width:8.0%;"></div></div>
+            <div class="bar-val num">155.9 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="S02-TC03: Scan Unstructured Narratives for Unredacted PII Patterns (Compliance QA)">
+              <span class="bar-tc">S02-TC03</span>
+              <span>RE2 PII Leakage Scan</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill teal" style="width:22.9%;"></div></div>
+            <div class="bar-val num">445.0 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="S02-TC04: Validate Serverless BM25 Full-Text Search &amp; Semi-Structured JSON Metadata">
+              <span class="bar-tc">S02-TC04</span>
+              <span>BM25 FTS &amp; JSON Meta</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill teal" style="width:26.5%;"></div></div>
+            <div class="bar-val num">515.7 ms</div>
+          </div></div>
+      </div>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head"><div><h2>Unstructured CFPB Top Product Categories</h2><div class="panel-sub">Distribution across 10,000 audited consumer complaint narratives</div></div><span class="tag-pill">Apache ECharts</span></div>
+      <div id="suiteChart" class="chart-box"></div>
+    </section>
+
+    <section class="toolbar">
+      <h2>Suite 02 Detailed Verification (4 Unique Test Cases)</h2>
+      <div class="filter-group no-print">
+        <button class="filter-btn active" onclick="filterCards('all', this)">All (4)</button>
+        <button class="filter-btn" onclick="filterCards('passed', this)">Passed (4)</button>
+        <button class="filter-btn" onclick="filterCards('failed', this)">Failed (0)</button>
+      </div>
+    </section>
+
+    <section class="test-list">      <article class="card test-card passed open" data-status="passed" data-badge="hash">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">S02-TC01</span>
+            <span class="method-pill">HASH</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Audit Unstructured CFPB Completeness &amp; SHA-256 Duplicate Narratives</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">1945.2 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">cfpb_complaints (10,000 unstructured narratives)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 empty / 0 dup IDs -&gt; 0 empty, 793 dup copies audited</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">1945.2 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Validates non-empty unstructured text payloads, unique complaint IDs, character-length statistics, and normalized SHA-256 hashing to surface identical repeated narratives.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Duplicate complaint narratives skew NLP topic frequency, sentiment ratios, and operational escalation counts.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li><span class="chk">&#10004;</span><span>Loaded 10,000 unstructured narratives (avg 1194.4 chars, max 32,520 chars)</span></li><li><span class="chk">&#10004;</span><span>0 empty narratives and 0 duplicate complaint_id keys</span></li><li><span class="chk">&#10004;</span><span>Detected 793 exact duplicate narrative copies via SQL sha256()</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COALESCE(SUM(cnt - 1), 0) FROM (
+  SELECT sha256(LOWER(TRIM(narrative))) AS h, COUNT(*) AS cnt
+  FROM cfpb_complaints GROUP BY h HAVING COUNT(*) &gt; 1
+);</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;basic&quot;: {
+    &quot;total_records&quot;: 10000,
+    &quot;empty_narratives&quot;: 0,
+    &quot;short_narratives&quot;: 2,
+    &quot;avg_char_length&quot;: 1194.4,
+    &quot;max_char_length&quot;: 32520
+  },
+  &quot;duplicates&quot;: {
+    &quot;duplicate_complaint_ids&quot;: 0,
+    &quot;duplicate_narrative_copies&quot;: 793
+  }
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed open" data-status="passed" data-badge="regex">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">S02-TC02</span>
+            <span class="method-pill">REGEX</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Verify UTF-8 Encoding Integrity, Control Bytes &amp; Raw HTML Exclusion</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">155.9 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">RE2 hygiene scan across 10,000 narratives</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 artifacts -&gt; 0 artifacts</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">155.9 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Scans raw text for Unicode replacement characters (U+FFFD), unstripped binary control characters, and residual HTML/script tags using DuckDB&#x27;s RE2 regex engine.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Encoding corruption and injected HTML artifacts break downstream JSON serializers, search tokenizers, and LLM pipelines.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li><span class="chk">&#10004;</span><span>UTF-8 replacement characters (U+FFFD): 0</span></li><li><span class="chk">&#10004;</span><span>Unstripped binary control characters: 0</span></li><li><span class="chk">&#10004;</span><span>Raw HTML/script tag artifacts: 0</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT
+  SUM(CASE WHEN narrative LIKE &#x27;%&#x27; || chr(65533) || &#x27;%&#x27; THEN 1 ELSE 0 END) AS utf8_bad,
+  SUM(CASE WHEN regexp_matches(narrative, &#x27;&lt;(script|div|span|br|p|html)\\b[^&gt;]*&gt;&#x27;) THEN 1 ELSE 0 END) AS html_tags
+FROM cfpb_complaints;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;utf8_replacement_chars&quot;: 0,
+  &quot;control_char_records&quot;: 0,
+  &quot;html_artifact_records&quot;: 0
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-badge="regex">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">S02-TC03</span>
+            <span class="method-pill">REGEX</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Scan Unstructured Narratives for Unredacted PII Patterns (Compliance QA)</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">445.0 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">RE2 patterns: SSN, Credit Card, Email, Phone &amp; Redaction Masks (XXXX)</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">0 SSN/Card leaks -&gt; SSN: 0, Card: 0, Email: 1</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">445.0 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Runs safe, linear-time RE2 regular expressions inside DuckDB SQL to detect potential SSN, payment card, phone, and email leakage while verifying active CFPB XXXX masking.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Prevents sensitive consumer PII exposure in federal/regulated data lakes (aligned with HIPAA/FIPS/FedRAMP hygiene controls).</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li><span class="chk">&#10004;</span><span>0 SSN pattern matches and 0 payment card pattern matches across 10,000 narratives</span></li><li><span class="chk">&#10004;</span><span>0 phone pattern matches; 1 email-like pattern flagged for audit</span></li><li><span class="chk">&#10004;</span><span>Verified active CFPB redaction masking (&#x27;XXXX&#x27;) in 8,244 records</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT
+  SUM(CASE WHEN regexp_matches(narrative, &#x27;\\b\\d{3}-\\d{2}-\\d{4}\\b&#x27;) THEN 1 ELSE 0 END) AS ssn_hits,
+  SUM(CASE WHEN regexp_matches(narrative, &#x27;[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}&#x27;) THEN 1 ELSE 0 END) AS email_hits
+FROM cfpb_complaints;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;email_pattern_matches&quot;: 1,
+  &quot;ssn_pattern_matches&quot;: 0,
+  &quot;phone_pattern_matches&quot;: 0,
+  &quot;card_pattern_matches&quot;: 0,
+  &quot;redaction_mask_records&quot;: 8244
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed" data-status="passed" data-badge="fts">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">S02-TC04</span>
+            <span class="method-pill">FTS</span>
+            <span class="api-tag">Unstructured (CFPB)</span>
+            <span class="test-title">Validate Serverless BM25 Full-Text Search &amp; Semi-Structured JSON Metadata</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">515.7 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (CFPB)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">DuckDB FTS BM25 index + JSON path metadata_json-&gt;&gt;&#x27;$.product&#x27; &amp; date/state rules</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">Relevant hits &gt; 0, nonsense = 0 -&gt; credit:7,364, pay:2,496, nonsense:0</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">515.7 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Queries DuckDB&#x27;s in-process BM25 full-text index for domain keywords and nonexistent tokens, while cross-checking JSON metadata, chronological sent dates, and US state codes.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Proves unstructured search indexes rank relevant records accurately without false positives and stay consistent with structured JSON attributes.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li><span class="chk">&#10004;</span><span>BM25 &#x27;credit report&#x27; returned 7,364 ranked hits; &#x27;payment&#x27; returned 2,496 hits</span></li><li><span class="chk">&#10004;</span><span>Nonexistent nonsense token (&#x27;zxqvbnmjqwkplm&#x27;) returned exactly 0 false positives</span></li><li><span class="chk">&#10004;</span><span>0 missing JSON products, 0 sent-before-received inversions, 3 non-standard state codes logged</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>SELECT COUNT(*) FROM (
+  SELECT complaint_id, fts_main_cfpb_complaints.match_bm25(complaint_id, &#x27;credit report&#x27;) AS score
+  FROM cfpb_complaints
+) WHERE score IS NOT NULL;</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;bm25_credit_report_hits&quot;: 7364,
+  &quot;bm25_payment_hits&quot;: 2496,
+  &quot;bm25_nonsense_false_positives&quot;: 0,
+  &quot;cross_field_metadata&quot;: {
+    &quot;missing_json_product&quot;: 0,
+    &quot;sent_before_received&quot;: 0,
+    &quot;invalid_state_codes&quot;: 3
+  }
+}</pre></div>
+          </div>
+        </div>
+      </article></section>
+
+    <footer class="card footer">
+      <span><strong>Serverless SQL &amp; Data QA</strong> &bull; Suite 02 (S02-TC01&ndash;S02-TC04) &bull; DuckDB + Python + pytest</span>
+      <span class="num">Executive Dark Standard &bull; Zero Raw Rows &bull; Print / PDF Ready</span>
+    </footer>
+  </div>
+  <script>
+    function filterCards(f, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.test-card').forEach(c => {
+        const st = c.getAttribute('data-status');
+        c.style.display = (f === 'all' || st === f) ? 'block' : 'none';
+      });
+    }
+    const chart = echarts.init(document.getElementById('suiteChart'));
+    chart.setOption({"tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}}, "grid": {"left": 26, "right": 28, "top": 48, "bottom": 20, "containLabel": true}, "xAxis": {"type": "value", "name": "Narratives", "nameGap": 14, "nameTextStyle": {"color": "#94a3b8"}, "axisLabel": {"color": "#94a3b8", "fontSize": 11}, "splitLine": {"lineStyle": {"color": "rgba(51,65,85,.55)"}}}, "yAxis": {"type": "category", "data": ["Credit reporting or othe...", "Credit reporting, credit...", "Debt collection", "Checking or savings acco...", "Credit card", "Mortgage", "Student loan", "Vehicle loan or lease"], "axisLabel": {"color": "#cbd5e1", "fontSize": 11}, "axisLine": {"lineStyle": {"color": "#334155"}}}, "series": [{"name": "Narratives", "type": "bar", "data": [3258, 2290, 1077, 934, 760, 529, 254, 246], "itemStyle": {"color": "#2dd4bf", "borderRadius": [0, 5, 5, 0]}}]});
+    window.addEventListener('resize', () => chart.resize());
+  </script>
+</body>
+</html>

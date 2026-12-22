@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b4b'/%3E%3Cellipse cx='16' cy='10' rx='9' ry='3.5' fill='none' stroke='%2338bdf8' stroke-width='2.2'/%3E%3Cpath d='M7 10v12c0 2 4 3.5 9 3.5s9-1.5 9-3.5V10' fill='none' stroke='%232dd4bf' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <title>Suite 03: Negative Defect-Injection Proof (Anti-False-Green Gate) — DuckDB SQL QA</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg:#0f172a; --surface:#1e293b; --surface-soft:#162033; --surface-deep:#0b1220; --border:#334155;
+      --text:#f1f5f9; --text-secondary:#cbd5e1; --muted:#94a3b8;
+      --emerald:#10b981; --emerald-light:#34d399; --emerald-bg:rgba(16,185,129,.14); --emerald-border:rgba(16,185,129,.35);
+      --rose:#f43f5e; --rose-light:#fb7185; --rose-bg:rgba(244,63,94,.14); --rose-border:rgba(244,63,94,.35);
+      --blue:#38bdf8; --blue-light:#7dd3fc; --blue-bg:rgba(56,189,248,.14); --blue-border:rgba(56,189,248,.35);
+      --indigo:#818cf8; --indigo-light:#a5b4fc; --indigo-bg:rgba(129,140,248,.14); --indigo-border:rgba(129,140,248,.35);
+      --teal:#2dd4bf; --teal-light:#5eead4; --teal-bg:rgba(45,212,191,.14); --teal-border:rgba(45,212,191,.35);
+      --amber:#f59e0b; --amber-light:#fbbf24; --amber-bg:rgba(245,158,11,.14); --amber-border:rgba(245,158,11,.35);
+      --violet:#a78bfa; --violet-bg:rgba(167,139,250,.14); --violet-border:rgba(167,139,250,.35);
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.55;
+      padding:28px 20px 64px; min-height:100vh; -webkit-font-smoothing:antialiased;
+    }
+    .num { font-variant-numeric:tabular-nums; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.8rem; }
+    .container { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:0 4px 20px rgba(2,6,23,.32); }
+    .header-card { overflow:hidden; }
+    .header-banner {
+      background:linear-gradient(135deg,#0b1120 0%,#1e1b4b 52%,#0f172a 100%);
+      color:#fff; padding:26px 30px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:16px;
+    }
+    .header-pill {
+      display:inline-flex; align-items:center; gap:7px; padding:4px 12px; border-radius:999px;
+      font-size:.75rem; font-weight:600; background:rgba(16,185,129,.14);
+      border:1px solid rgba(16,185,129,.35); color:#6ee7b7; margin-bottom:10px;
+    }
+    .header-banner h1 { font-size:1.65rem; font-weight:800; letter-spacing:-.025em; line-height:1.25; }
+    .header-sub { margin-top:8px; display:flex; flex-wrap:wrap; gap:16px; font-size:.85rem; color:#cbd5e1; }
+    .header-sub strong { color:#fff; font-weight:600; }
+    .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nav-btn {
+      display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:12px;
+      background:rgba(129,140,248,.18); color:#e0e7ff; border:1px solid rgba(129,140,248,.4);
+      font-size:.82rem; font-weight:700; text-decoration:none;
+    }
+    .nav-btn:hover { background:rgba(129,140,248,.32); }
+    .print-btn {
+      display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px;
+      background:#f8fafc; color:#0f172a; border:none; font-size:.84rem; font-weight:700; cursor:pointer;
+    }
+    .print-btn:hover { background:#e0f2fe; }
+    .meta-strip {
+      background:var(--surface-soft); border-top:1px solid var(--border); padding:11px 30px;
+      display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:.78rem; color:var(--text-secondary);
+    }
+    .meta-strip-left { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px; background:#10b981; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px; }
+    @media (max-width:1024px) { .kpi-grid { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); } }
+    .kpi-card { padding:18px 20px; border-top:4px solid var(--blue); display:flex; flex-direction:column; justify-content:space-between; gap:12px; }
+    .kpi-card.emerald { border-top-color:var(--emerald); }
+    .kpi-card.indigo { border-top-color:var(--indigo); }
+    .kpi-card.teal { border-top-color:var(--teal); }
+    .kpi-card.amber { border-top-color:var(--amber); }
+    .kpi-top { display:flex; justify-content:space-between; align-items:center; }
+    .kpi-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+    .kpi-icon { width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background:var(--blue-bg); color:var(--blue-light); font-size:.95rem; }
+    .kpi-card.emerald .kpi-icon { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .kpi-icon { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .kpi-icon { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .kpi-icon { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-value { font-size:1.78rem; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
+    .kpi-card.emerald .kpi-value { color:var(--emerald-light); }
+    .kpi-card.teal .kpi-value { color:var(--teal-light); }
+    .kpi-card.amber .kpi-value { color:var(--amber-light); }
+    .kpi-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+    .mini-pill { padding:2px 9px; border-radius:999px; font-size:.7rem; font-weight:700; background:var(--blue-bg); color:var(--blue-light); }
+    .kpi-card.emerald .mini-pill { background:var(--emerald-bg); color:var(--emerald-light); }
+    .kpi-card.indigo .mini-pill { background:var(--indigo-bg); color:var(--indigo-light); }
+    .kpi-card.teal .mini-pill { background:var(--teal-bg); color:var(--teal-light); }
+    .kpi-card.amber .mini-pill { background:var(--amber-bg); color:var(--amber-light); }
+    .kpi-hint { font-size:.72rem; color:var(--muted); }
+    .charts-grid { display:grid; grid-template-columns:340px 1fr; gap:18px; }
+    @media (max-width:880px) { .charts-grid { grid-template-columns:1fr; } }
+    .echarts-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    @media (max-width:920px) { .echarts-grid { grid-template-columns:1fr; } }
+    .panel { padding:22px 24px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:16px; }
+    .panel h2 { font-size:1.02rem; font-weight:700; }
+    .panel-sub { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .tag-pill { padding:4px 10px; border-radius:999px; font-size:.72rem; font-weight:700; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); white-space:nowrap; }
+    .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px; }
+    .legend { display:flex; gap:16px; font-size:.82rem; font-weight:600; color:var(--text-secondary); }
+    .legend-item { display:inline-flex; align-items:center; gap:7px; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .bar-list { display:flex; flex-direction:column; gap:11px; padding-top:2px; }
+    .bar-row { display:grid; grid-template-columns:260px 1fr 82px; align-items:center; gap:12px; font-size:.82rem; }
+    @media (max-width:640px) { .bar-row { grid-template-columns:1fr; gap:5px; } }
+    .bar-label { display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; color:var(--text-secondary); }
+    .bar-tc { font-size:.69rem; font-weight:700; padding:2px 7px; border-radius:6px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .bar-track { background:var(--surface-deep); border-radius:999px; height:13px; overflow:hidden; border:1px solid var(--border); }
+    .bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#38bdf8,#818cf8); }
+    .bar-fill.teal { background:linear-gradient(90deg,#2dd4bf,#10b981); }
+    .bar-fill.amber { background:linear-gradient(90deg,#f59e0b,#a78bfa); }
+    .bar-val { text-align:right; color:var(--text-secondary); font-weight:700; font-size:.8rem; }
+    .chart-box { height:300px; width:100%; }
+    .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+    .toolbar h2 { font-size:1.15rem; font-weight:800; }
+    .filter-group { display:flex; flex-wrap:wrap; gap:8px; }
+    .filter-btn { background:var(--surface); color:var(--text-secondary); border:1px solid var(--border); padding:7px 14px; border-radius:999px; font-size:.8rem; font-weight:600; cursor:pointer; }
+    .filter-btn.active { background:var(--indigo); color:#0f172a; border-color:var(--indigo); font-weight:700; }
+    .test-list { display:flex; flex-direction:column; gap:14px; }
+    .test-card { border-left:5px solid var(--emerald); overflow:hidden; }
+    .test-card.failed { border-left-color:var(--rose); }
+    .test-summary { padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; background:var(--surface); }
+    .test-summary:hover { background:#243247; }
+    .test-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .tc-id { font-family:ui-monospace,Consolas,monospace; font-size:.76rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--indigo-bg); color:var(--indigo-light); border:1px solid var(--indigo-border); }
+    .method-pill { font-family:ui-monospace,Consolas,monospace; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:7px; background:var(--blue-bg); color:var(--blue-light); border:1px solid var(--blue-border); }
+    .api-tag { font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--surface-deep); color:var(--text-secondary); border:1px solid var(--border); }
+    .test-title { font-weight:700; font-size:.95rem; }
+    .test-right { display:flex; align-items:center; gap:10px; }
+    .status-pill { padding:4px 12px; border-radius:999px; font-size:.73rem; font-weight:800; white-space:nowrap; }
+    .status-pill.passed { background:var(--emerald-bg); color:var(--emerald-light); border:1px solid var(--emerald-border); }
+    .status-pill.failed { background:var(--rose-bg); color:var(--rose-light); border:1px solid var(--rose-border); }
+    .dur-pill { font-size:.78rem; font-weight:700; color:var(--text-secondary); background:var(--surface-deep); border:1px solid var(--border); padding:4px 10px; border-radius:999px; }
+    .chevron { color:var(--muted); font-size:.82rem; transition:transform .2s; }
+    .test-card.open .chevron { transform:rotate(180deg); }
+    .test-details { display:none; padding:18px 22px 22px; border-top:1px solid var(--border); background:var(--surface-soft); }
+    .test-card.open .test-details { display:block; }
+    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:14px; }
+    .info-box { background:var(--surface-deep); border:1px solid var(--border); border-radius:12px; padding:11px 14px; }
+    .info-box .lbl { font-size:.7rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+    .info-box .val { font-size:.85rem; font-weight:600; word-break:break-word; }
+    .callout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin-bottom:14px; }
+    .callout { border-radius:12px; padding:12px 15px; font-size:.84rem; line-height:1.5; }
+    .callout.blue { background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.28); color:#bae6fd; }
+    .callout.teal { background:rgba(45,212,191,.10); border:1px solid rgba(45,212,191,.28); color:#ccfbf1; }
+    .callout-title { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; opacity:.92; }
+    .assertions-title { font-size:.74rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:8px; }
+    .assertions { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; margin-bottom:16px; }
+    .assertions li { font-size:.82rem; font-weight:500; padding:8px 12px; border-radius:10px; background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.26); display:flex; align-items:center; gap:8px; color:var(--text-secondary); }
+    .assertions li .chk { color:var(--emerald-light); font-weight:800; }
+    .code-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+    .code-lbl { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:6px; }
+    pre { background:#090f1d; border:1px solid var(--border); border-radius:12px; padding:13px 15px; overflow-x:auto; font-size:.77rem; color:#e2e8f0; max-height:260px; overflow-y:auto; line-height:1.5; }
+    .suite-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; }
+    .suite-card { padding:22px 24px; border-left:5px solid var(--indigo); display:flex; flex-direction:column; gap:14px; }
+    .suite-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .suite-badge { display:inline-block; font-size:.72rem; font-weight:800; padding:2px 10px; border-radius:999px; border:1px solid var(--indigo); margin-bottom:6px; text-transform:uppercase; }
+    .suite-card h3 { font-size:1.05rem; font-weight:800; }
+    .suite-target { color:var(--muted); margin-top:4px; }
+    .tc-chip-row { display:flex; flex-wrap:wrap; gap:7px; }
+    .tc-chip { padding:3px 9px; border-radius:7px; background:var(--surface-deep); border:1px solid var(--border); color:var(--indigo-light); font-weight:700; font-size:.74rem; }
+    .suite-metrics { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:10px 14px; border-radius:10px; background:var(--surface-soft); border:1px solid var(--border); font-size:.8rem; color:var(--text-secondary); }
+    .open-btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:10px; background:var(--indigo); color:#0f172a; font-weight:800; font-size:.82rem; text-decoration:none; }
+    .open-btn:hover { background:#a5b4fc; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.84rem; }
+    th { text-align:left; padding:12px 16px; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface-soft); }
+    td { padding:12px 16px; border-bottom:1px solid rgba(51,65,85,.6); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    .row-link { color:var(--blue-light); font-weight:700; text-decoration:none; white-space:nowrap; }
+    .row-link:hover { text-decoration:underline; }
+    .footer { padding:16px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:.78rem; color:var(--muted); background:var(--surface-soft); }
+    @media print { .no-print { display:none !important; } .test-details { display:block !important; } body { background:#0f172a !important; color:#f1f5f9 !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; } }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="card header-card">
+      <div class="header-banner">
+        <div>
+          <div class="header-pill"><span>SUITE 03</span><span>&middot;</span><span>&#10004; 2/2 Unique Checks Passing</span><span>&middot;</span><span>DuckDB Serverless SQL</span></div>
+          <h1>Suite 03: Negative Defect-Injection Proof (Anti-False-Green Gate)</h1>
+          <div class="header-sub"><span>Scope: <strong>Ephemeral In-Memory DuckDB Mutation Tests</strong></span><span>Defects Caught: <strong>15/15 (100%)</strong></span><span>Unique TCs: <strong>S03-TC01 -&gt; S03-TC02</strong></span></div>
+        </div>
+        <div class="header-actions no-print">
+          <a class="nav-btn" href="index.html">&larr; All Suites</a>
+          <button type="button" class="print-btn" onclick="window.print()"><span>&#128424; Print / Save as PDF</span></button>
+        </div>
+      </div>
+      <div class="meta-strip">
+        <div class="meta-strip-left">
+          <span><span class="status-dot"></span><strong>Suite Status:</strong> 2 of 2 Passed</span>
+          <span><strong>Privacy Hygiene:</strong> 0 Raw Dataset Rows Embedded</span>
+          <span><strong>Engine:</strong> DuckDB In-Process + Python + pytest</span>
+        </div>
+        <span class="num">Generated: 2026-12-22 21:11:47 UTC</span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">      <div class="card kpi-card ">
+        <div class="kpi-top"><span class="kpi-label">Suite 03 Cases</span><span class="kpi-icon">&#9776;</span></div>
+        <div class="kpi-value num">2</div>
+        <div class="kpi-foot"><span class="mini-pill">S03-TC01..02</span><span class="kpi-hint">Mutation Proofs</span></div>
+      </div>
+      <div class="card kpi-card emerald">
+        <div class="kpi-top"><span class="kpi-label">Detection Rate</span><span class="kpi-icon">&#10004;</span></div>
+        <div class="kpi-value num">100%</div>
+        <div class="kpi-foot"><span class="mini-pill">2/2 Passed</span><span class="kpi-hint">Zero false-green</span></div>
+      </div>
+      <div class="card kpi-card indigo">
+        <div class="kpi-top"><span class="kpi-label">SQL Defects</span><span class="kpi-icon">&#128451;</span></div>
+        <div class="kpi-value num">7</div>
+        <div class="kpi-foot"><span class="mini-pill">PK/FK/Price/TS</span><span class="kpi-hint">All caught</span></div>
+      </div>
+      <div class="card kpi-card teal">
+        <div class="kpi-top"><span class="kpi-label">PII/XSS Defects</span><span class="kpi-icon">&#128737;</span></div>
+        <div class="kpi-value num">8</div>
+        <div class="kpi-foot"><span class="mini-pill">RE2 + Hygiene</span><span class="kpi-hint">All caught</span></div>
+      </div>
+      <div class="card kpi-card amber">
+        <div class="kpi-top"><span class="kpi-label">Mutation Time</span><span class="kpi-icon">&#9201;</span></div>
+        <div class="kpi-value num">639.7 ms</div>
+        <div class="kpi-foot"><span class="mini-pill">In-Memory</span><span class="kpi-hint">Isolated</span></div>
+      </div></section>
+
+    <section class="charts-grid">
+      <div class="card panel">
+        <div class="panel-head"><div><h2>Pass / Fail Distribution</h2><div class="panel-sub">Suite 03 verification health</div></div><span class="tag-pill">100%</span></div>
+        <div class="donut-wrap">
+          <svg width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r="72" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="22" />
+            <circle cx="98" cy="98" r="72" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="452.39 452.39" transform="rotate(-90 98 98)" />
+            <text x="98" y="94" text-anchor="middle" fill="#f1f5f9" font-size="28" font-weight="800">100%</text>
+            <text x="98" y="116" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">2/2 PASSED</text>
+          </svg>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#10b981;"></span>Passed (2)</span>
+            <span class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Failed (0)</span>
+          </div>
+        </div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head"><div><h2>DuckDB Query Latency (S03-TC01 &rarr; S03-TC02)</h2><div class="panel-sub">Serverless in-process execution time per unique test case</div></div><span class="tag-pill">Zero Duplication</span></div>
+        <div class="bar-list">          <div class="bar-row">
+            <div class="bar-label" title="S03-TC01: Negative QA Proof — Relational PK/FK, Negative Price &amp; Timestamp Defect Detection">
+              <span class="bar-tc">S03-TC01</span>
+              <span>Structured Defect Proof</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill amber" style="width:100.0%;"></div></div>
+            <div class="bar-val num">319.9 ms</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" title="S03-TC02: Negative QA Proof — Unstructured PII Leakage, XSS Script, UTF-8 &amp; Cross-Field Detection">
+              <span class="bar-tc">S03-TC02</span>
+              <span>Unstructured PII/XSS Proof</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill amber" style="width:100.0%;"></div></div>
+            <div class="bar-val num">319.9 ms</div>
+          </div></div>
+      </div>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head"><div><h2>Injected Synthetic Defects Caught by QA Detectors</h2><div class="panel-sub">Verifies every structured SQL &amp; unstructured RE2 compliance detector fires on real corruptions</div></div><span class="tag-pill">Apache ECharts</span></div>
+      <div id="suiteChart" class="chart-box"></div>
+    </section>
+
+    <section class="toolbar">
+      <h2>Suite 03 Detailed Verification (2 Unique Test Cases)</h2>
+      <div class="filter-group no-print">
+        <button class="filter-btn active" onclick="filterCards('all', this)">All (2)</button>
+        <button class="filter-btn" onclick="filterCards('passed', this)">Passed (2)</button>
+        <button class="filter-btn" onclick="filterCards('failed', this)">Failed (0)</button>
+      </div>
+    </section>
+
+    <section class="test-list">      <article class="card test-card passed open" data-status="passed" data-badge="neg-sql">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">S03-TC01</span>
+            <span class="method-pill">NEG-SQL</span>
+            <span class="api-tag">Structured (Synthetic Proof)</span>
+            <span class="test-title">Negative QA Proof — Relational PK/FK, Negative Price &amp; Timestamp Defect Detection</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">319.9 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Structured (Synthetic Proof)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">Ephemeral :memory: DuckDB seeded with duplicate PK, orphan FKs, negative price &amp; inverted dates</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">Catch 100% injected SQL defects -&gt; PK:1, FK:2, Price:1, TS:3</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">319.9 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Deliberately corrupts a clean in-memory Olist fixture with duplicate order_id, ghost customer/order FKs, negative prices, and reversed delivery timestamps to prove SQL detectors catch every defect.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Eliminates false-green SQL suites by proving relational integrity rules actively fail when real schema or transactional regressions occur.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (4)</div>
+          <ul class="assertions"><li><span class="chk">&#10004;</span><span>Caught injected duplicate primary key: 1 duplicate detected</span></li><li><span class="chk">&#10004;</span><span>Caught injected orphan foreign keys: 2 orphans detected</span></li><li><span class="chk">&#10004;</span><span>Caught injected negative item price/freight: 1 row detected</span></li><li><span class="chk">&#10004;</span><span>Caught injected reversed lifecycle timestamps: 3 inversions detected</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>INSERT INTO orders VALUES (&#x27;ord_1&#x27;, &#x27;ghost_customer&#x27;, &#x27;delivered&#x27;, &#x27;2024-04-10&#x27;, &#x27;2024-04-09&#x27;, ...);
+INSERT INTO order_items VALUES (&#x27;ord_999&#x27;, 1, &#x27;prod_1&#x27;, &#x27;sell_1&#x27;, ..., -25.00, -1.00);</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;pk_caught&quot;: 1,
+  &quot;fk_caught&quot;: 2,
+  &quot;neg_price_caught&quot;: 1,
+  &quot;ts_caught&quot;: 3
+}</pre></div>
+          </div>
+        </div>
+      </article>
+      <article class="card test-card passed open" data-status="passed" data-badge="neg-pii">
+        <div class="test-summary" onclick="this.parentElement.classList.toggle('open')">
+          <div class="test-left">
+            <span class="tc-id">S03-TC02</span>
+            <span class="method-pill">NEG-PII</span>
+            <span class="api-tag">Unstructured (Synthetic Proof)</span>
+            <span class="test-title">Negative QA Proof — Unstructured PII Leakage, XSS Script, UTF-8 &amp; Cross-Field Detection</span>
+          </div>
+          <div class="test-right">
+            <span class="dur-pill num">319.9 ms</span>
+            <span class="status-pill passed">PASSED</span>
+            <span class="chevron no-print">&#9660;</span>
+          </div>
+        </div>
+        <div class="test-details">
+          <div class="detail-grid">
+            <div class="info-box"><div class="lbl">Dataset Scope</div><div class="val">Unstructured (Synthetic Proof)</div></div>
+            <div class="info-box"><div class="lbl">Target Tables / Index</div><div class="val mono">Ephemeral :memory: DuckDB seeded with fake SSN/Card/Email/Phone, &lt;script&gt;, U+FFFD &amp; bad state/date</div></div>
+            <div class="info-box"><div class="lbl">Expected &rarr; Observed</div><div class="val mono" style="color:#34d399;">Catch 100% injected text/PII defects -&gt; 8/8 compliance detectors triggered</div></div>
+            <div class="info-box"><div class="lbl">DuckDB Query Time</div><div class="val mono num">319.9 ms</div></div>
+          </div>
+          <div class="callout-grid">
+            <div class="callout blue"><div class="callout-title">What This Test Checks</div><div>Injects synthetic unredacted SSN, credit card, email, phone, raw &lt;script&gt; tag, U+FFFD replacement byte, invalid state code, and inverted sent date to verify RE2 &amp; cross-field scanners fire.</div></div>
+            <div class="callout teal"><div class="callout-title">Why It Matters</div><div>Proves compliance and text-hygiene scanners actively protect regulated data lakes rather than passing silently.</div></div>
+          </div>
+          <div class="assertions-title">Verified Assertions (3)</div>
+          <ul class="assertions"><li><span class="chk">&#10004;</span><span>RE2 PII detector caught injected SSN (1), Card (1), Email (1), Phone (1)</span></li><li><span class="chk">&#10004;</span><span>Hygiene detector caught injected UTF-8 U+FFFD (1) and HTML &lt;script&gt; (1)</span></li><li><span class="chk">&#10004;</span><span>Cross-field detector caught sent-before-received (1) and invalid state (1)</span></li></ul>
+          <div class="code-grid">
+            <div><div class="code-lbl">DuckDB SQL / Validation Query</div><pre>INSERT INTO cfpb_complaints VALUES (&#x27;SYN-BAD-1&#x27;, &#x27;2025-03-10&#x27;, &#x27;2025-03-08&#x27;, ..., &#x27;INVALID_ST&#x27;, ...,
+  &#x27;jane.doe@example.com SSN 123-45-6789 &lt;script&gt;alert(1)&lt;/script&gt;&#x27; || chr(65533), ...);</pre></div>
+            <div><div class="code-lbl">Sanitized Audit Metrics (JSON &mdash; 0 Raw Rows)</div><pre>{
+  &quot;pii&quot;: {
+    &quot;email_pattern_matches&quot;: 1,
+    &quot;ssn_pattern_matches&quot;: 1,
+    &quot;phone_pattern_matches&quot;: 1,
+    &quot;card_pattern_matches&quot;: 1,
+    &quot;redaction_mask_records&quot;: 4
+  },
+  &quot;hygiene&quot;: {
+    &quot;utf8_replacement_chars&quot;: 1,
+    &quot;control_char_records&quot;: 0,
+    &quot;html_artifact_records&quot;: 1
+  },
+  &quot;cross&quot;: {
+    &quot;missing_json_product&quot;: 0,
+    &quot;sent_before_received&quot;: 1,
+    &quot;invalid_state_codes&quot;: 1
+  }
+}</pre></div>
+          </div>
+        </div>
+      </article></section>
+
+    <footer class="card footer">
+      <span><strong>Serverless SQL &amp; Data QA</strong> &bull; Suite 03 (S03-TC01&ndash;S03-TC02) &bull; DuckDB + Python + pytest</span>
+      <span class="num">Executive Dark Standard &bull; Zero Raw Rows &bull; Print / PDF Ready</span>
+    </footer>
+  </div>
+  <script>
+    function filterCards(f, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.test-card').forEach(c => {
+        const st = c.getAttribute('data-status');
+        c.style.display = (f === 'all' || st === f) ? 'block' : 'none';
+      });
+    }
+    const chart = echarts.init(document.getElementById('suiteChart'));
+    chart.setOption({"tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}}, "grid": {"left": 26, "right": 26, "top": 48, "bottom": 24, "containLabel": true}, "xAxis": {"type": "category", "data": ["PK Dup", "Orphan FK", "Neg Price", "TS Invert", "SSN/Card", "Email/Phone", "XSS/UTF-8", "Bad State/Date"], "axisLabel": {"color": "#cbd5e1", "fontSize": 10, "interval": 0}, "axisLine": {"lineStyle": {"color": "#334155"}}}, "yAxis": {"type": "value", "name": "Caught", "nameGap": 14, "nameTextStyle": {"color": "#94a3b8"}, "axisLabel": {"color": "#94a3b8", "fontSize": 11}, "splitLine": {"lineStyle": {"color": "rgba(51,65,85,.55)"}}}, "series": [{"name": "Defects Caught", "type": "bar", "barMaxWidth": 46, "data": [1, 2, 1, 3, 2, 2, 2, 2], "itemStyle": {"color": "#f59e0b", "borderRadius": [5, 5, 0, 0]}}]});
+    window.addEventListener('resize', () => chart.resize());
+  </script>
+</body>
+</html>
